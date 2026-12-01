@@ -1,0 +1,292 @@
+ <!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Monitor Ujian - Smart Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Firebase SDK (App, Auth, Firestore) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <style> 
+        body { font-family: 'Inter', sans-serif; } 
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-12 antialiased">
+
+    <!-- LAYAR LOADING VERIFIKASI OTENTIKASI FIREBASE -->
+    <div id="layar-loading-auth" class="fixed inset-0 bg-slate-100 z-50 flex flex-col items-center justify-center p-4">
+        <div class="w-10 h-10 border-4 border-[#1e3a8a] border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p class="text-xs font-bold text-slate-600 tracking-wide">Memverifikasi sesi pengawas...</p>
+    </div>
+
+    <div id="konten-utama" class="hidden">
+        <!-- STICKY TOP NAVBAR PROFESIONAL -->
+        <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="logosmp.jpg" alt="Logo SMP" class="w-9 h-9 rounded-full object-contain border border-gray-200 shrink-0">
+                    <div class="min-w-0">
+                        <h1 class="text-sm md:text-base font-black text-gray-800 leading-tight truncate">Smart Assessment</h1>
+                        <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider truncate" id="lblEmailPengawas">Live Monitor Pengawas</p>
+                    </div>
+                </div>
+                <button onclick="logoutStaff()" class="bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 px-3.5 py-1.5 rounded-xl font-bold text-xs transition shrink-0">
+                    Keluar
+                </button>
+            </div>
+            
+                    <nav class="bg-slate-50 border-t border-gray-200/80 px-4 sm:px-6 py-2.5">
+            <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <a href="staff.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-800 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                    ⚙️ Sesi & Siswa
+                </a>
+                <a href="InputSoal.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                    📝 Editor Bank Soal
+                </a>
+                <span class="w-full flex items-center justify-center gap-1.5 bg-emerald-600 text-white px-3 py-2 rounded-xl font-bold text-xs text-center shadow-xs cursor-default">
+                    📡 Live Monitor
+                </span>
+                <a href="laporanadmin.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-purple-50 hover:text-purple-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                    📊 Cetak Laporan
+                </a>
+            </div>
+        </nav>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
+            <!-- KARTU RINGKASAN STATISTIK -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5 mb-5 sm:mb-6">
+                <div class="bg-white p-4 md:p-5 rounded-3xl shadow-xs border border-gray-200/80">
+                    <p class="text-[11px] font-bold text-gray-400 uppercase">Total Login</p>
+                    <p class="text-2xl md:text-3xl font-black text-gray-800 mt-1" id="statTotal">0</p>
+                </div>
+                <div class="bg-white p-4 md:p-5 rounded-3xl shadow-xs border border-blue-200">
+                    <p class="text-[11px] font-bold text-blue-600 uppercase">Sedang Ujian</p>
+                    <p class="text-2xl md:text-3xl font-black text-blue-700 mt-1" id="statAktif">0</p>
+                </div>
+                <div class="bg-white p-4 md:p-5 rounded-3xl shadow-xs border border-red-200">
+                    <p class="text-[11px] font-bold text-red-500 uppercase">Terkunci</p>
+                    <p class="text-2xl md:text-3xl font-black text-red-600 mt-1" id="statTerkunci">0</p>
+                </div>
+                <div class="bg-white p-4 md:p-5 rounded-3xl shadow-xs border border-emerald-200">
+                    <p class="text-[11px] font-bold text-emerald-600 uppercase">Sudah Selesai</p>
+                    <p class="text-2xl md:text-3xl font-black text-emerald-600 mt-1" id="statSelesai">0</p>
+                </div>
+            </div>
+
+            <!-- PANEL FILTER & TABEL MONITOR -->
+            <div class="bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-gray-200/80">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                    <select id="filterSesi" onchange="renderTabelMonitor()" class="bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-700 outline-none focus:border-emerald-500">
+                        <option value="">Semua ID Sesi Ujian</option>
+                    </select>
+                    <select id="filterKelas" onchange="renderTabelMonitor()" class="bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-700 outline-none focus:border-emerald-500">
+                        <option value="">Semua Kelas</option>
+                    </select>
+                    <select id="filterStatus" onchange="renderTabelMonitor()" class="bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-700 outline-none focus:border-emerald-500">
+                        <option value="">Semua Status</option>
+                        <option value="TERKUNCI">🔒 Terkunci Saja</option>
+                        <option value="AKTIF">✍️ Sedang Mengerjakan</option>
+                        <option value="SELESAI">✅ Sudah Selesai</option>
+                    </select>
+                    <input type="text" id="cariPeserta" oninput="renderTabelMonitor()" class="bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs outline-none focus:border-emerald-500" placeholder="🔍 Cari nama atau NIS...">
+                </div>
+
+                <div class="overflow-x-auto -mx-1 px-1">
+                    <table class="w-full min-w-[680px] text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b text-gray-500 text-[11px] uppercase tracking-wider">
+                                <th class="p-3 font-bold">Sesi / Paket</th>
+                                <th class="p-3 font-bold">NIS</th>
+                                <th class="p-3 font-bold">Nama Siswa</th>
+                                <th class="p-3 font-bold">Kelas</th>
+                                <th class="p-3 font-bold text-center">Progres</th>
+                                <th class="p-3 font-bold text-center">Pelanggaran</th>
+                                <th class="p-3 font-bold text-center">Status</th>
+                                <th class="p-3 font-bold text-center">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyMonitor" class="text-xs divide-y divide-gray-100">
+                            <tr><td colspan="8" class="p-8 text-center text-gray-400">Menghubungkan ke server real-time...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBy9ulgJUas0DdAmt1EzIG8O_kOad6ANXo",
+            authDomain: "assessment-pintar.firebaseapp.com",
+            projectId: "assessment-pintar",
+            storageBucket: "assessment-pintar.firebasestorage.app",
+            messagingSenderId: "364576722374",
+            appId: "1:364576722374:web:165d1f61733ed6891cb6c7"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let semuaLog = [];
+        let unsubscribeLog = null;
+
+        function escapeHtml(str) {
+            return (str || '').toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Penjaga Otentikasi Firebase Real-Time
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                document.getElementById('layar-loading-auth').classList.add('hidden');
+                document.getElementById('konten-utama').classList.remove('hidden');
+                document.getElementById('lblEmailPengawas').innerText = user.email || 'Live Monitor Pengawas';
+                mulaiPantauLog();
+            } else {
+                if (unsubscribeLog) {
+                    unsubscribeLog();
+                    unsubscribeLog = null;
+                }
+                window.location.href = 'staff.html';
+            }
+        });
+
+        async function logoutStaff() {
+            await auth.signOut();
+            window.location.href = 'staff.html';
+        }
+
+        function mulaiPantauLog() {
+            if (unsubscribeLog) unsubscribeLog();
+            unsubscribeLog = db.collection("log_sesi_ujian").onSnapshot(snap => {
+                semuaLog = [];
+                const setSesi = new Set();
+                const setKelas = new Set();
+
+                snap.forEach(doc => {
+                    const d = { docId: doc.id, ...doc.data() };
+                    semuaLog.push(d);
+                    if (d.id_ujian) setSesi.add(d.id_ujian);
+                    if (d.kelas) setKelas.add(d.kelas);
+                });
+
+                const prioritas = { 'TERKUNCI': 1, 'AKTIF': 2, 'SELESAI': 3 };
+                semuaLog.sort((a, b) => (prioritas[a.status] || 9) - (prioritas[b.status] || 9) || (a.nama || "").localeCompare(b.nama || ""));
+
+                perbaruiOpsiFilter('filterSesi', setSesi, 'Semua ID Sesi Ujian');
+                perbaruiOpsiFilter('filterKelas', setKelas, 'Semua Kelas');
+                renderTabelMonitor();
+            });
+        }
+
+        function perbaruiOpsiFilter(elId, setVal, labelDefault) {
+            const el = document.getElementById(elId);
+            const valLama = el.value;
+            el.innerHTML = `<option value="">${labelDefault}</option>`;
+            Array.from(setVal).sort().forEach(v => {
+                const safeVal = escapeHtml(v);
+                el.innerHTML += `<option value="${safeVal}" ${v === valLama ? 'selected' : ''}>${safeVal}</option>`;
+            });
+        }
+
+        function renderTabelMonitor() {
+            const fSesi = document.getElementById('filterSesi').value;
+            const fKelas = document.getElementById('filterKelas').value;
+            const fStatus = document.getElementById('filterStatus').value;
+            const qCari = document.getElementById('cariPeserta').value.toLowerCase();
+
+            const dataStat = semuaLog.filter(d => (!fSesi || d.id_ujian === fSesi) && (!fKelas || d.kelas === fKelas));
+            document.getElementById('statTotal').innerText = dataStat.length;
+            document.getElementById('statAktif').innerText = dataStat.filter(d => d.status === 'AKTIF').length;
+            document.getElementById('statTerkunci').innerText = dataStat.filter(d => d.status === 'TERKUNCI').length;
+            document.getElementById('statSelesai').innerText = dataStat.filter(d => d.status === 'SELESAI').length;
+
+            const hasil = dataStat.filter(d => 
+                (!fStatus || d.status === fStatus) &&
+                ((d.nama || "").toLowerCase().includes(qCari) || (d.nis || "").toLowerCase().includes(qCari))
+            );
+
+            const tbody = document.getElementById('tbodyMonitor');
+            if (hasil.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-gray-400">Tidak ada data peserta yang sesuai filter.</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            hasil.forEach(d => {
+                const safeDocId = escapeHtml(d.docId);
+                const safeIdUjian = escapeHtml(d.id_ujian || '-');
+                const safePaket = escapeHtml(d.paket || '');
+                const safeNis = escapeHtml(d.nis || '');
+                const safeNama = escapeHtml(d.nama || '');
+                const safeKelas = escapeHtml(d.kelas || '-');
+
+                let jmlTerjawab = 0;
+                if (d.jawaban) {
+                    try { jmlTerjawab = Object.keys(JSON.parse(d.jawaban)).length; } catch(e) {}
+                }
+
+                let badgeStatus = `<span class="bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full font-bold whitespace-nowrap">✍️ AKTIF</span>`;
+                if (d.status === 'TERKUNCI') badgeStatus = `<span class="bg-red-100 text-red-700 px-2.5 py-1 rounded-full font-black animate-pulse whitespace-nowrap">🔒 TERKUNCI</span>`;
+                else if (d.status === 'SELESAI') badgeStatus = `<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full font-bold whitespace-nowrap">✅ SELESAI</span>`;
+
+                let tombolAksi = '';
+                if (d.status === 'TERKUNCI') {
+                    tombolAksi += `<button onclick="bukaKunci('${safeDocId}', '${safeNama}')" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg font-bold shadow-2xs mr-1">🔓 Buka</button>`;
+                }
+                tombolAksi += `<button onclick="resetSesiPeserta('${safeDocId}', '${safeNama}')" class="bg-gray-100 hover:bg-red-100 text-gray-600 hover:text-red-600 px-2.5 py-1.5 rounded-lg font-bold">Reset</button>`;
+
+                html += `
+                <tr class="${d.status === 'TERKUNCI' ? 'bg-red-50/50' : 'hover:bg-gray-50'}">
+                    <td class="p-3 font-bold text-gray-700 whitespace-nowrap">${safeIdUjian} <span class="text-[10px] text-indigo-600 block">${safePaket}</span></td>
+                    <td class="p-3 font-mono text-gray-600 whitespace-nowrap">${safeNis}</td>
+                    <td class="p-3 font-bold text-gray-800">${safeNama}</td>
+                    <td class="p-3 text-gray-600 whitespace-nowrap">${safeKelas}</td>
+                    <td class="p-3 text-center font-bold text-indigo-700 whitespace-nowrap">${jmlTerjawab} Soal</td>
+                    <td class="p-3 text-center font-black ${d.pelanggaran > 0 ? 'text-red-600' : 'text-gray-400'} whitespace-nowrap">${d.pelanggaran || 0}x</td>
+                    <td class="p-3 text-center">${badgeStatus}</td>
+                    <td class="p-3 text-center whitespace-nowrap">${tombolAksi}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        async function bukaKunci(docId, nama) {
+            await db.collection("log_sesi_ujian").doc(docId).update({
+                status: 'AKTIF',
+                pelanggaran: 0
+            });
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Kunci ${nama} dibuka!`, showConfirmButton: false, timer: 1800 });
+        }
+
+        function resetSesiPeserta(docId, nama) {
+            Swal.fire({
+                title: `Reset Sesi ${nama}?`,
+                text: 'Data pengerjaan siswa pada sesi ini akan dihapus sehingga siswa bisa ujian ulang dari awal.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'Ya, Reset'
+            }).then(async res => {
+                if (res.isConfirmed) {
+                    await db.collection("log_sesi_ujian").doc(docId).delete();
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Sesi direset', showConfirmButton: false, timer: 1500 });
+                }
+            });
+        }
+    </script>
+</body>
+</html>

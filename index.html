@@ -1,0 +1,163 @@
+ <!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Assessment SMP QLP Rabbani</title>
+
+    <!-- Meta Tag Preview Link WhatsApp & Media Sosial (Open Graph & Twitter Card) -->
+    <meta name="description" content="Portal Ujian Digital Smart Assessment SMP QLP Rabbani Bandung">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Smart Assessment SMP QLP Rabbani">
+    <meta property="og:description" content="Portal Ujian Digital Smart Assessment SMP QLP Rabbani Bandung">
+    <meta property="og:image" content="https://res.cloudinary.com/bzkdh6h1/image/upload/f_auto,q_auto/v1795053130/cmi87s4fw1fyv7w1v7m3.jpg">
+    <meta property="og:image:secure_url" content="https://res.cloudinary.com/bzkdh6h1/image/upload/f_auto,q_auto/v1795053130/cmi87s4fw1fyv7w1v7m3.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Smart Assessment SMP QLP Rabbani">
+    <meta name="twitter:description" content="Portal Ujian Digital Smart Assessment SMP QLP Rabbani Bandung">
+    <meta name="twitter:image" content="https://res.cloudinary.com/bzkdh6h1/image/upload/f_auto,q_auto/v1795053130/cmi87s4fw1fyv7w1v7m3.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style> body { font-family: 'Inter', sans-serif; } </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/10">
+        <!-- Header Identitas Sekolah -->
+        <div class="bg-gradient-to-r from-[#1e3a8a] to-blue-800 p-6 sm:p-7 text-center text-white relative">
+            <div class="mx-auto w-20 h-20 bg-white rounded-full p-2 shadow-xl mb-3 flex items-center justify-center border-4 border-blue-200/30">
+                <img src="logosmp.jpg" alt="Logo SMP Rabbani" class="w-full h-full object-contain rounded-full">
+            </div>
+            <h1 class="text-xl font-black tracking-wider uppercase">SMART ASSESSMENT</h1>
+            <p class="text-blue-200 text-xs font-semibold tracking-widest mt-1">SMP QLP RABBANI BANDUNG</p>
+        </div>
+
+        <!-- Form Login Siswa -->
+        <div class="p-6 sm:p-7">
+            <form onsubmit="prosesLoginSiswa(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">Nomor Induk Siswa (NIS)</label>
+                    <input type="text" id="inputNis" required autocomplete="off" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3.5 text-base sm:text-sm font-bold text-gray-800 outline-none focus:border-blue-700 focus:bg-white transition" placeholder="Masukkan NIS Anda">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">ID Sesi Ujian</label>
+                    <input type="text" id="inputIdUjian" required autocomplete="off" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3.5 text-base sm:text-sm font-black uppercase tracking-wider text-blue-900 outline-none focus:border-blue-700 focus:bg-white transition" placeholder="Masukkan ID Ujian">
+                </div>
+
+                <button type="submit" id="btnMasukUjian" class="w-full bg-gradient-to-r from-[#1e3a8a] to-blue-700 hover:from-blue-900 hover:to-blue-800 text-white font-black text-xs uppercase tracking-wider py-4 rounded-xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2 mt-2">MULAI KERJAKAN UJIAN
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-gray-100 text-center text-[11px] text-gray-400">
+                <span>Pastikan koneksi stabil</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBy9ulgJUas0DdAmt1EzIG8O_kOad6ANXo",
+            authDomain: "assessment-pintar.firebaseapp.com",
+            projectId: "assessment-pintar",
+            storageBucket: "assessment-pintar.firebasestorage.app",
+            messagingSenderId: "364576722374",
+            appId: "1:364576722374:web:165d1f61733ed6891cb6c7"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        async function prosesLoginSiswa(e) {
+            e.preventDefault();
+            const nis = document.getElementById('inputNis').value.trim();
+            const idUjian = document.getElementById('inputIdUjian').value.trim().toUpperCase();
+            const btn = document.getElementById('btnMasukUjian');
+
+            btn.disabled = true;
+            btn.innerHTML = `<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> MEMVERIFIKASI...`;
+
+            try {
+                const logId = `${idUjian}_${nis}`;
+                const [docSiswa, docSesi, docLog] = await Promise.all([
+                    db.collection("data_siswa").doc(nis).get(),
+                    db.collection("pengaturan_ujian").doc(idUjian).get(),
+                    db.collection("log_sesi_ujian").doc(logId).get()
+                ]);
+
+                if (!docSiswa.exists) throw new Error(`NIS "${nis}" tidak terdaftar di database sekolah.`);
+                const dataSiswa = docSiswa.data();
+
+                // 1. Cek Blokir Global Siswa
+                if (dataSiswa.status_aktif === false) {
+                    const pesanBlokir = dataSiswa.alasan_blokir || "Akun Anda sedang diblokir dari akses ujian. Silakan hubungi panitia.";
+                    throw new Error(pesanBlokir);
+                }
+
+                if (!docSesi.exists) throw new Error(`ID Sesi "${idUjian}" tidak ditemukan.`);
+                const dataSesi = docSesi.data();
+
+                if (dataSesi.status !== "DIBUKA") throw new Error(`Sesi ujian ${idUjian} saat ini sedang DITUTUP.`);
+
+                // 2. Cek Pengecualian NIS Khusus Sesi (Blacklist Sesi)
+                if (Array.isArray(dataSesi.blacklist_nis) && dataSesi.blacklist_nis.includes(nis)) {
+                    throw new Error(`Anda tidak diizinkan mengikuti sesi ujian ${idUjian}. Silakan hubungi pengawas/panitia.`);
+                }
+
+                // 3. Cek Pembatasan Mode Akses Sesi (Kelas / Whitelist NIS)
+                if (dataSesi.mode_akses === "KELAS") {
+                    const daftarKelas = dataSesi.kelas_diizinkan || [];
+                    if (!daftarKelas.includes(dataSiswa.kelas)) {
+                        throw new Error(`Sesi ${idUjian} hanya diperuntukkan bagi kelas: ${daftarKelas.join(', ')}.`);
+                    }
+                } else if (dataSesi.mode_akses === "WHITELIST") {
+                    const daftarNisKhusus = dataSesi.whitelist_nis || [];
+                    if (!daftarNisKhusus.includes(nis)) {
+                        throw new Error(`Sesi ${idUjian} hanya diperuntukkan bagi peserta khusus yang terdaftar.`);
+                    }
+                }
+
+                const sekarang = Date.now();
+                if (dataSesi.waktu_mulai) {
+                    const mulaiMs = new Date(dataSesi.waktu_mulai).getTime();
+                    if (!isNaN(mulaiMs) && sekarang < mulaiMs) throw new Error("Jadwal sesi ujian belum dimulai.");
+                }
+                if (dataSesi.waktu_selesai) {
+                    const selesaiMs = new Date(dataSesi.waktu_selesai).getTime();
+                    if (!isNaN(selesaiMs) && sekarang > selesaiMs) throw new Error("Batas waktu sesi ujian ini telah berakhir.");
+                }
+
+                if (docLog.exists) {
+                    const logData = docLog.data();
+                    if (logData.status === "SELESAI") {
+                        throw new Error("Anda sudah menyelesaikan sesi ujian ini sebelumnya.");
+                    }
+                    if (logData.batas_waktu_ms && logData.batas_waktu_ms <= sekarang) {
+                        throw new Error("Durasi pengerjaan ujian Anda pada sesi ini telah habis.");
+                    }
+                }
+
+                // Simpan hanya identitas sesi; waktu mulai & batas waktu dihitung otoritatif dari server di ujiansiswa.html
+                const payloadSesi = {
+                    nis: nis,
+                    id_ujian: idUjian
+                };
+
+                sessionStorage.setItem('sesiUjian_data', JSON.stringify(payloadSesi));
+                window.location.href = 'ujiansiswa.html';
+
+            } catch (err) {
+                Swal.fire('Akses Ujian Ditolak', err.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = `MULAI KERJAKAN UJIAN`;
+            }
+        }
+    </script>
+</body>
+</html>
