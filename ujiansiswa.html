@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -733,6 +733,7 @@
             const idSoal = s.id_soal;
             const safeIdSoal = escapeHtml(idSoal);
             const tipe = (s.tipe || 'PG').toUpperCase();
+            const isEngBS = /^true$/i.test((s.opsi_a || '').trim());
 
             document.getElementById('lblNomorSoal').innerText = `Soal Nomor ${idx + 1} / ${daftarSoal.length}`;
             document.getElementById('lblTipeSoal').innerText = tipe.replace(/_/g, ' ');
@@ -740,8 +741,8 @@
             const mapPetunjuk = {
                 'PG': 'Pilihlah satu jawaban yang paling tepat!',
                 'PG_KOMPLEKS': 'Pilihlah lebih dari satu jawaban yang benar (centang semua yang sesuai)!',
-                'B_S': 'Tentukan apakah pernyataan berikut Benar atau Salah!',
-                'TABEL_B_S': 'Tentukan pilihan Benar atau Salah untuk setiap pernyataan pada tabel!',
+                'B_S': isEngBS ? 'Determine whether the following statement is True or False!' : 'Tentukan apakah pernyataan berikut Benar atau Salah!',
+                'TABEL_B_S': isEngBS ? 'Select True or False for each statement in the table!' : 'Tentukan pilihan Benar atau Salah untuk setiap pernyataan pada tabel!',
                 'MENJODOHKAN': 'Pasangkan setiap pernyataan di sebelah kiri dengan pasangan yang tepat!',
                 'ESSAY': 'Tuliskan jawaban uraian Anda dengan jelas pada kotak yang tersedia!'
             };
@@ -766,7 +767,7 @@
 
             if (tipe === 'PG' || tipe === 'B_S') {
                 const opsis = tipe === 'B_S' 
-                    ? [{k:'A', t:'Benar'}, {k:'B', t:'Salah'}]
+                    ? [{k:'A', t: s.opsi_a || 'Benar'}, {k:'B', t: s.opsi_b || 'Salah'}]
                     : [{k:'A', t:s.opsi_a}, {k:'B', t:s.opsi_b}, {k:'C', t:s.opsi_c}, {k:'D', t:s.opsi_d}, {k:'E', t:s.opsi_e}].filter(o => o.t && o.t.trim() !== '');
 
                 let html = '';
@@ -801,8 +802,12 @@
             else if (tipe === 'TABEL_B_S') {
                 const baris = s.item_baris || [];
                 const objJwb = (typeof jwbSaatIni === 'object' && jwbSaatIni !== null) ? jwbSaatIni : {};
+                const lblColPernyataan = isEngBS ? 'Statement' : 'Pernyataan';
+                const lblColBenar = isEngBS ? 'True' : 'Benar';
+                const lblColSalah = isEngBS ? 'False' : 'Salah';
+
                 let html = `<div class="overflow-x-auto"><table class="w-full min-w-[300px] border-collapse border border-gray-300 rounded-xl overflow-hidden text-sm">
-                    <thead><tr class="bg-blue-50 text-blue-900"><th class="border border-gray-300 p-3 text-left">Pernyataan</th><th class="border border-gray-300 p-3 text-center w-20">Benar</th><th class="border border-gray-300 p-3 text-center w-20">Salah</th></tr></thead><tbody>`;
+                    <thead><tr class="bg-blue-50 text-blue-900"><th class="border border-gray-300 p-3 text-left">${lblColPernyataan}</th><th class="border border-gray-300 p-3 text-center w-20">${lblColBenar}</th><th class="border border-gray-300 p-3 text-center w-20">${lblColSalah}</th></tr></thead><tbody>`;
                 baris.forEach(item => {
                     const val = objJwb[item.kode] || '';
                     const safeKode = escapeHtml(item.kode);
