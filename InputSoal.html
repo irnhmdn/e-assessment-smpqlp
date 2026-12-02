@@ -270,7 +270,7 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- MODAL FULL PREVIEW LEMBAR UJIAN (SEBELUM PUBLISH)         -->
+    <!-- MODAL FULL PREVIEW LEMBAR UJIAN (SEBELUM PUBLISH) -->
     <!-- ========================================================= -->
     <div id="modalFullPreview" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-2.5 sm:p-6">
         <div class="bg-[#f3f5f8] w-full max-w-4xl h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/20">
@@ -978,4 +978,868 @@
                     let kontenPertanyaanItems = [];
                     let urlGambar = wacanaCocok ? wacanaCocok.gambarWacana : "";
                     let opsiMap = {};
-                    let opsi
+                    let opsiBS = [];
+                    let isBahasaInggrisBS = false;
+                    let kunciExplicit = "";
+                    let terjemahan = "";
+                    let tabelDitemukan = [];
+                    let memakaiKotakCentang = false;
+
+                    for (let el of elemenSoal) {
+                        const imgs = el.querySelectorAll('img');
+                        for (let img of imgs) {
+                            const src = img.getAttribute('src');
+                            if (src && src.startsWith('data:image')) {
+                                try { urlGambar = await uploadBlobKeCloudinary(src); } catch (e) {}
+                            }
+                            img.remove();
+                        }
+
+                        if (el.tagName === 'TABLE') {
+                            tabelDitemukan.push(el);
+                            kontenPertanyaanItems.push({ jenis: 'TABEL', el: el });
+                            continue;
+                        }
+
+                        let htmlBersih = sanitasiHtmlAman(el.innerHTML)
+                            .replace(/<(strong|b)(\s[^>]*)?>/gi, '<b>').replace(/<\/(strong|b)>/gi, '</b>')
+                            .replace(/<(em|i)(\s[^>]*)?>/gi, '<i>').replace(/<\/(em|i)>/gi, '</i>')
+                            .replace(/<u(\s[^>]*)?>/gi, '<u>').replace(/<\/u>/gi, '</u>')
+                            .replace(/<(?!\/?(b|i|u)\b)[^>]+>/gi, '')
+                            .replace(/&nbsp;/g, ' ')
+                            .trim();
+
+                        let teksPolos = el.textContent.replace(/\u00A0/g, ' ').trim();
+                        if (!teksPolos) continue;
+
+                        const matchKunci = teksPolos.match(/^(?:kunci(?:\s+jawaban)?|answer(?:\s+key)?)\s*[:=]\s*(.+)$/i);
+                        if (matchKunci) {
+                            kunciExplicit = matchKunci[1].trim();
+                            if (/^(true|false|t|f)$/i.test(kunciExplicit)) isBahasaInggrisBS = true;
+                            continue;
+                        }
+
+                        const matchTerj = teksPolos.match(/^(?:terjemahan|arti)\s*[:=]\s*(.+)$/i);
+                        if (matchTerj) {
+                            terjemahan = matchTerj[1].trim();
+                            continue;
+                        }
+
+                        const matchOpsi = teksPolos.match(/^([A-Ea-e])[\.\)]\s+(.+)$/);
+                        if (matchOpsi && Object.keys(opsiMap).length < 5) {
+                            const huruf = matchOpsi[1].toUpperCase();
+                            const boldEl = el.querySelector('b, strong');
+                            const isBold = boldEl !== null && boldEl.textContent.trim().length >= (teksPolos.length * 0.7);
+                            let isiOpsiHtml = htmlBersih
+                                .replace(/^(\s*<[^>]+>)*\s*[A-Ea-e][\.\)]\s*/, '$1')
+                                .replace(/<\/?b>/gi, '')
+                                .trim();
+                            opsiMap[huruf] = { teks: isiOpsiHtml, bold: isBold };
+                            continue;
+                        }
+
+                        const matchCentang = teksPolos.match(regexKotakCentang);
+                        const matchKosong = teksPolos.match(regexKotakKosong);
+                        if ((matchCentang || matchKosong) && Object.keys(opsiMap).length < 5) {
+                            const idxHuruf = Object.keys(opsiMap).length;
+                            const huruf = abjadList[idxHuruf];
+                            const boldEl = el.querySelector('b, strong');
+                            const isBold = boldEl !== null && boldEl.textContent.trim().length >= (teksPolos.length * 0.7);
+                            const isChecked = !!matchCentang || isBold;
+
+                            let isiOpsiHtml = htmlBersih
+                                .replace(/^(\s*<[^>]+>)*\s*(?:-\s*)?(?:[\u2610\u2611\u25A1\u25A2\u2B1C\u2705\u2713\u2714]|\[[\s_xXvV✓✔]*\]|\([\s_xXvV✓✔]*\))\s*/, '$1')
+                                .replace(/<\/?b>/gi, '')
+                                .trim();
+
+                            opsiMap[huruf] = { teks: isiOpsiHtml, bold: isChecked };
+                            memakaiKotakCentang = true;
+                            continue;
+                        }
+
+                        if (/^(benar|salah|true|false)$/i.test(teksPolos)) {
+                            const boldEl = el.querySelector('b, strong');
+                            const isBold = boldEl !== null && boldEl.textContent.trim().length >= teksPolos.length;
+                            const isTrueWord = /^(benar|true)$/i.test(teksPolos);
+                            if (/^(true|false)$/i.test(teksPolos)) isBahasaInggrisBS = true;
+                            opsiBS.push({ label: isTrueWord ? 'A' : 'B', bold: isBold });
+                            continue;
+                        }
+
+                        kontenPertanyaanItems.push({ jenis: 'TEKS', html: `<p class="mb-1.5">${htmlBersih}</p>` });
+                    }
+
+                    const susunPertanyaanDenganTabel = (sertakanTabel) => {
+                        let hasilHtml = kontenPertanyaanItems.map(item => {
+                            if (item.jenis === 'TEKS') return item.html;
+                            if (item.jenis === 'TABEL' && sertakanTabel) {
+                                return `<table class="tabel-wacana">${sanitasiHtmlAman(item.el.innerHTML)}</table>`;
+                            }
+                            return '';
+                        }).join('');
+
+                        if (wacanaCocok && wacanaCocok.htmlWacana) {
+                            hasilHtml = `<div class="bg-slate-50 border-l-4 border-blue-600 p-3.5 rounded-r-xl mb-3">${wacanaCocok.htmlWacana}</div>` + hasilHtml;
+                        }
+                        return hasilHtml;
+                    };
+
+                    let tipeSoal = "ESSAY";
+                    let objSoal = {
+                        id_soal: idSoal,
+                        tipe: "ESSAY",
+                        pertanyaan: "",
+                        url_gambar: urlGambar,
+                        opsi_a: "", opsi_b: "", opsi_c: "", opsi_d: "", opsi_e: "",
+                        terjemahan: terjemahan
+                    };
+                    let kunciFinal = kunciExplicit;
+                    const daftarHurufOpsi = Object.keys(opsiMap);
+
+                    if (daftarHurufOpsi.length >= 2) {
+                        // Cek apakah opsi A & B hanya berisi Benar/Salah atau True/False (2 opsi saja)
+                        const valA = (opsiMap['A'] ? opsiMap['A'].teks.replace(/<[^>]*>?/gm, '').trim() : '');
+                        const valB = (opsiMap['B'] ? opsiMap['B'].teks.replace(/<[^>]*>?/gm, '').trim() : '');
+                        if (daftarHurufOpsi.length === 2 && /^(benar|true)$/i.test(valA) && /^(salah|false)$/i.test(valB)) {
+                            const isEng = /^true$/i.test(valA);
+                            objSoal.pertanyaan = susunPertanyaanDenganTabel(true);
+                            tipeSoal = "B_S";
+                            objSoal.opsi_a = isEng ? "True" : "Benar";
+                            objSoal.opsi_b = isEng ? "False" : "Salah";
+                            if (/^(a|benar|true|t)$/i.test(kunciExplicit)) kunciFinal = "A";
+                            else if (/^(b|salah|false|f)$/i.test(kunciExplicit)) kunciFinal = "B";
+                            else kunciFinal = opsiMap['B'].bold ? "B" : "A";
+                        } else {
+                            objSoal.pertanyaan = susunPertanyaanDenganTabel(true);
+                            objSoal.opsi_a = opsiMap['A'] ? opsiMap['A'].teks : "";
+                            objSoal.opsi_b = opsiMap['B'] ? opsiMap['B'].teks : "";
+                            objSoal.opsi_c = opsiMap['C'] ? opsiMap['C'].teks : "";
+                            objSoal.opsi_d = opsiMap['D'] ? opsiMap['D'].teks : "";
+                            objSoal.opsi_e = opsiMap['E'] ? opsiMap['E'].teks : "";
+
+                            let kunciArr = [];
+                            if (kunciExplicit) {
+                                kunciExplicit.toUpperCase().split(/[,;\s]+/).forEach(token => {
+                                    if (['A','B','C','D','E'].includes(token)) kunciArr.push(token);
+                                    else if (['1','2','3','4','5'].includes(token)) kunciArr.push(abjadList[parseInt(token) - 1]);
+                                });
+                            } else {
+                                daftarHurufOpsi.forEach(h => { if (opsiMap[h].bold) kunciArr.push(h); });
+                            }
+
+                            if (memakaiKotakCentang || kunciArr.length > 1) {
+                                tipeSoal = "PG_KOMPLEKS";
+                                kunciFinal = kunciArr.length > 0 ? kunciArr.sort().join(',') : "A";
+                            } else {
+                                tipeSoal = "PG";
+                                kunciFinal = kunciArr[0] || "A";
+                            }
+                        }
+                    } 
+                    else if (opsiBS.length >= 2 || /^(benar|salah|true|false)$/i.test(kunciExplicit)) {
+                        objSoal.pertanyaan = susunPertanyaanDenganTabel(true);
+                        tipeSoal = "B_S";
+                        objSoal.opsi_a = isBahasaInggrisBS ? "True" : "Benar";
+                        objSoal.opsi_b = isBahasaInggrisBS ? "False" : "Salah";
+                        if (/^(benar|true|t)$/i.test(kunciExplicit)) kunciFinal = "A";
+                        else if (/^(salah|false|f)$/i.test(kunciExplicit)) kunciFinal = "B";
+                        else {
+                            const foundBold = opsiBS.find(x => x.bold);
+                            kunciFinal = foundBold ? foundBold.label : "A";
+                        }
+                    } 
+                    else if (tabelDitemukan.length > 0) {
+                        const tbl = tabelDitemukan[0];
+                        const rows = Array.from(tbl.querySelectorAll('tr'));
+                        const headerCols = rows[0] ? Array.from(rows[0].children).map(c => c.textContent.trim().toLowerCase()) : [];
+
+                        const isIndoTable = headerCols.some(h => h.includes('benar')) && headerCols.some(h => h.includes('salah'));
+                        const isEngTable = headerCols.some(h => h === 'true' || h.includes('true')) && headerCols.some(h => h === 'false' || h.includes('false'));
+
+                        if (headerCols.length >= 3 && (isIndoTable || isEngTable)) {
+                            objSoal.pertanyaan = susunPertanyaanDenganTabel(false);
+                            tipeSoal = "TABEL_B_S";
+                            if (isEngTable) {
+                                objSoal.opsi_a = "True";
+                                objSoal.opsi_b = "False";
+                            }
+                            let arrBaris = [];
+                            let arrKunci = [];
+                            for (let r = 1; r < rows.length; r++) {
+                                const cols = Array.from(rows[r].children).map(c => c.textContent.trim());
+                                if (cols[0]) {
+                                    const kode = r.toString();
+                                    arrBaris.push({ kode: kode, teks: cols[0] });
+                                    const valCol1 = (cols[1] || '').trim();
+                                    const pilihB = valCol1 !== '-' && valCol1 !== '' && !/^(0|x)$/i.test(valCol1);
+                                    arrKunci.push(`${kode}:${pilihB ? 'B' : 'S'}`);
+                                }
+                            }
+                            objSoal.item_baris = arrBaris;
+                            kunciFinal = arrKunci.join(', ');
+                        } 
+                        else if (headerCols.length === 2 && rows.length >= 2) {
+                            objSoal.pertanyaan = susunPertanyaanDenganTabel(false);
+                            tipeSoal = "MENJODOHKAN";
+                            let kolomA = [];
+                            let kolomB = [];
+                            let arrKunci = [];
+                            const abjad = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+                            const startRow = (headerCols[0].includes('premis') || headerCols[0].includes('pernyataan') || headerCols[0].includes('soal') || headerCols[0].includes('statement')) ? 1 : 0;
+
+                            let idxItem = 0;
+                            for (let r = startRow; r < rows.length; r++) {
+                                const cols = Array.from(rows[r].children).map(c => c.textContent.trim());
+                                if (cols[0] && cols[1]) {
+                                    const kodeA = (idxItem + 1).toString();
+                                    const kodeB = abjad[idxItem] || ('B' + idxItem);
+                                    kolomA.push({ kode: kodeA, teks: cols[0] });
+                                    kolomB.push({ kode: kodeB, teks: cols[1] });
+                                    arrKunci.push(`${kodeA}:${kodeB}`);
+                                    idxItem++;
+                                }
+                            }
+                            for (let i = kolomB.length - 1; i > 0; i--) {
+                                const j = Math.floor(Math.random() * (i + 1));
+                                [kolomB[i], kolomB[j]] = [kolomB[j], kolomB[i]];
+                            }
+                            objSoal.kolom_a = kolomA;
+                            objSoal.kolom_b = kolomB;
+                            kunciFinal = arrKunci.join(', ');
+                        } else {
+                            objSoal.pertanyaan = susunPertanyaanDenganTabel(true);
+                        }
+                    } 
+                    else {
+                        objSoal.pertanyaan = susunPertanyaanDenganTabel(true);
+                    }
+
+                    objSoal.tipe = tipeSoal;
+                    hasilSoal.push(objSoal);
+                    hasilKunci[idSoal] = kunciFinal;
+                }
+
+                input.value = "";
+                Swal.close();
+
+                bufferImportSoal = hasilSoal;
+                bufferImportKunci = hasilKunci;
+                tampilkanModalFullPreview(hasilSoal, hasilKunci, false);
+
+            } catch (err) {
+                input.value = "";
+                Swal.fire('Gagal Membaca Word', err.message, 'error');
+            }
+        }
+
+        // =========================================================
+        // MODAL FULL PREVIEW SELURUH SOAL (SEBELUM PUBLISH)
+        // =========================================================
+        function bukaFullPreviewDaftar() {
+            if (daftarSoalPaket.length === 0) return Swal.fire('Kosong', 'Belum ada soal di daftar paket untuk dipratinjau.', 'info');
+            tampilkanModalFullPreview(daftarSoalPaket, kunciPaket, true);
+        }
+
+        function tampilkanModalFullPreview(listSoal, mapKunci, hanyaLihat) {
+            modePreviewHanyaLihat = hanyaLihat;
+            document.getElementById('footerAksiImport').classList.toggle('hidden', hanyaLihat);
+
+            let rekap = {};
+            listSoal.forEach(s => { rekap[s.tipe] = (rekap[s.tipe] || 0) + 1; });
+            const teksRekap = Object.entries(rekap).map(([k, v]) => `${v} ${k.replace(/_/g, ' ')}`).join(' • ');
+            document.getElementById('lblRingkasanImport').innerText = `Total ${listSoal.length} Butir Soal (${teksRekap})`;
+
+            const cont = document.getElementById('kontenFullPreviewList');
+            let html = '';
+
+            listSoal.forEach((s, idx) => {
+                const tipe = (s.tipe || 'PG').toUpperCase();
+                const kunci = (mapKunci[s.id_soal] || '-').toString();
+                const isEngBS = /^true$/i.test((s.opsi_a || '').trim());
+
+                let areaJwbHtml = '';
+                if (tipe === 'PG' || tipe === 'PG_KOMPLEKS' || tipe === 'B_S') {
+                    const opsis = tipe === 'B_S'
+                        ? [{k:'A', t: s.opsi_a || 'Benar'}, {k:'B', t: s.opsi_b || 'Salah'}]
+                        : [{k:'A', t:s.opsi_a}, {k:'B', t:s.opsi_b}, {k:'C', t:s.opsi_c}, {k:'D', t:s.opsi_d}, {k:'E', t:s.opsi_e}].filter(o => o.t && o.t.trim() !== '');
+                    const arrK = kunci.split(',').map(x => x.trim());
+
+                    areaJwbHtml = `<div class="space-y-2 mt-3">`;
+                    opsis.forEach(o => {
+                        const isBenar = arrK.includes(o.k);
+                        areaJwbHtml += `
+                        <div class="p-3 rounded-xl border-2 flex items-center gap-3 ${isBenar ? 'border-emerald-500 bg-emerald-50/70' : 'border-gray-200 bg-white'}">
+                            <span class="w-6 h-6 ${tipe === 'PG_KOMPLEKS' ? 'rounded-md' : 'rounded-full'} flex items-center justify-center text-xs font-black shrink-0 ${isBenar ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-700'}">${tipe === 'PG_KOMPLEKS' && isBenar ? '✓' : o.k}</span>
+                            <div class="flex-1 text-sm text-gray-800">${formatKontenSoal(o.t)}</div>
+                            ${isBenar ? '<span class="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">✓ KUNCI</span>' : ''}
+                        </div>`;
+                    });
+                    areaJwbHtml += `</div>`;
+                } 
+                else if (tipe === 'TABEL_B_S' && s.item_baris) {
+                    const lblT = isEngBS ? 'True' : 'Benar';
+                    const lblF = isEngBS ? 'False' : 'Salah';
+                    areaJwbHtml = `<div class="overflow-x-auto mt-3"><table class="w-full min-w-[300px] border-collapse border border-gray-300 text-xs"><thead><tr class="bg-blue-50"><th class="border p-2 text-left">${isEngBS ? 'Statement' : 'Pernyataan'}</th><th class="border p-2 text-center w-20">Kunci</th></tr></thead><tbody>`;
+                    let mapRowK = {};
+                    kunci.split(',').forEach(p => { let kv = p.split(':'); if(kv.length===2) mapRowK[kv[0].trim()] = kv[1].trim(); });
+                    s.item_baris.forEach(b => {
+                        areaJwbHtml += `<tr><td class="border p-2">${formatKontenSoal(b.teks)}</td><td class="border p-2 text-center font-black text-emerald-700">${mapRowK[b.kode] === 'B' ? lblT : lblF}</td></tr>`;
+                    });
+                    areaJwbHtml += `</tbody></table></div>`;
+                } 
+                else if (tipe === 'MENJODOHKAN' && s.kolom_a && s.kolom_b) {
+                    let mapB = {};
+                    s.kolom_b.forEach(b => mapB[b.kode] = b.teks);
+                    let mapRowK = {};
+                    kunci.split(',').forEach(p => { let kv = p.split(':'); if(kv.length===2) mapRowK[kv[0].trim()] = kv[1].trim(); });
+                    areaJwbHtml = `<div class="space-y-1.5 mt-3">`;
+                    s.kolom_a.forEach(a => {
+                        areaJwbHtml += `<div class="p-2.5 bg-slate-50 border rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"><span>${formatKontenSoal(a.teks)}</span><span class="font-bold text-emerald-700">➔ ${escapeHtml(mapB[mapRowK[a.kode]] || '-')}</span></div>`;
+                    });
+                    areaJwbHtml += `</div>`;
+                } 
+                else {
+                    areaJwbHtml = `<div class="mt-3 p-3 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-900"><b>Pedoman / Kunci Essay:</b> ${escapeHtml(kunci) || '(Koreksi Manual Guru)'}</div>`;
+                }
+
+                html += `
+                <div class="bg-white rounded-3xl shadow-xs border border-gray-200 p-4 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
+                        <span class="bg-[#2363b8] text-white text-xs font-bold px-3.5 py-1 rounded-full">Soal Nomor ${idx + 1}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg">Kunci: ${escapeHtml(kunci)}</span>
+                            <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg">${tipe.replace(/_/g, ' ')}</span>
+                        </div>
+                    </div>
+                    <div class="text-gray-800 text-sm leading-relaxed overflow-x-auto">${formatKontenSoal(s.pertanyaan)}</div>
+                    ${s.url_gambar ? `<img src="${escapeHtml(s.url_gambar)}" class="max-h-64 rounded-2xl border shadow-xs my-3 mx-auto">` : ''}
+                    ${areaJwbHtml}
+                </div>`;
+            });
+
+            cont.innerHTML = html;
+            document.getElementById('modalFullPreview').classList.remove('hidden');
+
+            try {
+                renderMathInElement(cont, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}] });
+            } catch (e) {}
+        }
+
+        function tutupModalFullPreview(simpan) {
+            document.getElementById('modalFullPreview').classList.add('hidden');
+            if (!simpan) {
+                bufferImportSoal = [];
+                bufferImportKunci = {};
+            }
+        }
+
+        function terapkanHasilImport() {
+            if (bufferImportSoal.length > 0) {
+                daftarSoalPaket = [...daftarSoalPaket, ...bufferImportSoal];
+                Object.assign(kunciPaket, bufferImportKunci);
+                renderDaftarSoalKanan();
+                updateLivePreview();
+                Swal.fire({ icon: 'success', title: `${bufferImportSoal.length} Soal Ditambahkan!`, text: 'Klik tombol "Publish" untuk menyimpan paket soal ke server ujian.', timer: 2200, showConfirmButton: false });
+            }
+            tutupModalFullPreview(true);
+        }
+
+        function updateLabelKunciBSManual() {
+            const mode = document.getElementById('labelBSMode') ? document.getElementById('labelBSMode').value : 'Benar / Salah';
+            const isEng = mode === 'True / False';
+            const lblA = document.getElementById('lblBS_A');
+            const lblB = document.getElementById('lblBS_B');
+            if (lblA) lblA.innerText = isEng ? 'TRUE' : 'BENAR';
+            if (lblB) lblB.innerText = isEng ? 'FALSE' : 'SALAH';
+
+            document.querySelectorAll('.select-kunci-bs').forEach(sel => {
+                sel.options[0].text = isEng ? 'True' : 'Benar';
+                sel.options[1].text = isEng ? 'False' : 'Salah';
+            });
+            updateLivePreview();
+        }
+
+        function gantiTipeSoal() {
+            let tipe = document.getElementById('tipeSoal').value;
+            let area = document.getElementById('areaInputJawaban');
+
+            if (tipe === 'PG' || tipe === 'PG_KOMPLEKS') {
+                let jenisInput = tipe === 'PG' ? 'radio' : 'checkbox';
+                let labelKunci = tipe === 'PG' ? 'Pilih 1 Kunci Benar' : 'Centang Semua Kunci Benar';
+                let html = `<p class="text-[11px] font-bold text-indigo-800 uppercase tracking-wider mb-2.5">${labelKunci} & Isi Opsi:</p><div class="space-y-2">`;
+                ['A', 'B', 'C', 'D', 'E'].forEach(huruf => {
+                    html += `
+                    <div class="flex items-start gap-2">
+                        <label class="flex items-center gap-1.5 bg-indigo-50 px-3 py-2.5 md:py-2 rounded-xl border border-indigo-200 cursor-pointer mt-0.5 shrink-0">
+                            <input type="${jenisInput}" name="kunciObjektif" value="${huruf}" onchange="updateLivePreview()" class="w-4 h-4 text-indigo-600">
+                            <span class="font-black text-xs text-indigo-900">${huruf}</span>
+                        </label>
+                        <textarea id="opsi_${huruf}" rows="1" oninput="updateLivePreview()" class="flex-1 bg-white border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs outline-none focus:border-indigo-500 resize-y" placeholder="Teks pilihan ${huruf} ${huruf === 'E' ? '(Opsional)' : ''}"></textarea>
+                    </div>`;
+                });
+                html += `</div>`;
+                area.innerHTML = html;
+            } 
+            else if (tipe === 'B_S') {
+                area.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <p class="text-[11px] font-bold text-indigo-800 uppercase tracking-wider">Kunci Jawaban Pernyataan Tunggal:</p>
+                    <select id="labelBSMode" onchange="updateLabelKunciBSManual()" class="bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-bold text-gray-700 outline-none">
+                        <option value="Benar / Salah">Bahasa: Benar / Salah</option>
+                        <option value="True / False">English: True / False</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="flex items-center justify-center gap-2 p-3 border rounded-xl cursor-pointer bg-white hover:bg-emerald-50">
+                        <input type="radio" name="kunciObjektif" value="A" onchange="updateLivePreview()" class="w-4 h-4 text-emerald-600">
+                        <span id="lblBS_A" class="font-bold text-xs text-gray-800">BENAR</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-2 p-3 border rounded-xl cursor-pointer bg-white hover:bg-red-50">
+                        <input type="radio" name="kunciObjektif" value="B" onchange="updateLivePreview()" class="w-4 h-4 text-red-600">
+                        <span id="lblBS_B" class="font-bold text-xs text-gray-800">SALAH</span>
+                    </label>
+                </div>`;
+            } 
+            else if (tipe === 'TABEL_B_S') {
+                area.innerHTML = `
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                    <p class="text-[11px] font-bold text-indigo-800 uppercase tracking-wider">Pernyataan & Kunci:</p>
+                    <div class="flex items-center gap-1.5">
+                        <select id="labelBSMode" onchange="updateLabelKunciBSManual()" class="bg-slate-100 border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold text-gray-700 outline-none">
+                            <option value="Benar / Salah">Benar / Salah</option>
+                            <option value="True / False">True / False</option>
+                        </select>
+                        <button type="button" onclick="tambahBarisTabelBS()" class="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 px-2.5 py-1 rounded-lg text-xs font-bold">+ Baris</button>
+                    </div>
+                </div>
+                <div id="containerBarisBS" class="space-y-2"></div>`;
+                tambahBarisTabelBS();
+                tambahBarisTabelBS();
+            } 
+            else if (tipe === 'MENJODOHKAN') {
+                area.innerHTML = `
+                <div class="flex justify-between items-center mb-2">
+                    <p class="text-[11px] font-bold text-indigo-800 uppercase tracking-wider">Pasangan Premis & Jawaban Benar:</p>
+                    <button type="button" onclick="tambahBarisJodoh()" class="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 px-2.5 py-1 rounded-lg text-xs font-bold">+ Pasangan</button>
+                </div>
+                <div id="containerBarisJodoh" class="space-y-2"></div>
+                <div class="mt-3 pt-2.5 border-t border-dashed">
+                    <label class="block text-[11px] font-bold text-gray-500 mb-1">Pengecoh Tambahan di Kolom Kanan (Pisahkan koma)</label>
+                    <input type="text" id="pengecohJodoh" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-base md:text-xs" placeholder="Contoh: Pengecoh 1, Pengecoh 2">
+                </div>`;
+                tambahBarisJodoh();
+                tambahBarisJodoh();
+            } 
+            else if (tipe === 'ESSAY') {
+                area.innerHTML = `
+                <div class="bg-purple-50 border border-purple-200 p-3.5 rounded-xl">
+                    <label class="block text-[11px] font-bold text-purple-900 uppercase mb-1">Pedoman Penskoran / Kunci Guru (Opsional):</label>
+                    <textarea id="kunciEssay" rows="2" oninput="updateLivePreview()" class="w-full bg-white border border-purple-200 rounded-lg p-2 text-base md:text-xs outline-none" placeholder="Catatan kunci jawaban sebagai acuan saat koreksi..."></textarea>
+                </div>`;
+            }
+
+            updateLivePreview();
+        }
+
+        function tambahBarisTabelBS(teks = '', kunci = 'B') {
+            let cont = document.getElementById('containerBarisBS');
+            let idx = cont.children.length + 1;
+            const isEng = document.getElementById('labelBSMode') && document.getElementById('labelBSMode').value === 'True / False';
+            let div = document.createElement('div');
+            div.className = "flex items-center gap-2 baris-bs-item";
+            div.innerHTML = `
+                <span class="text-xs font-bold text-gray-400 w-5 shrink-0">${idx}.</span>
+                <input type="text" value="${escapeHtml(teks)}" oninput="updateLivePreview()" class="input-teks-bs flex-1 bg-white border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs outline-none focus:border-indigo-500" placeholder="Pernyataan ke-${idx}...">
+                <select onchange="updateLivePreview()" class="select-kunci-bs bg-indigo-50 border border-indigo-200 rounded-xl px-2.5 py-2 text-xs font-bold text-indigo-900 shrink-0">
+                    <option value="B" ${kunci === 'B' ? 'selected' : ''}>${isEng ? 'True' : 'Benar'}</option>
+                    <option value="S" ${kunci === 'S' ? 'selected' : ''}>${isEng ? 'False' : 'Salah'}</option>
+                </select>
+                <button type="button" onclick="this.parentElement.remove(); updateLivePreview();" class="text-red-400 hover:text-red-600 font-bold px-1 shrink-0">✕</button>
+            `;
+            cont.appendChild(div);
+            updateLivePreview();
+        }
+
+        function tambahBarisJodoh(kiri = '', kanan = '') {
+            let cont = document.getElementById('containerBarisJodoh');
+            let idx = cont.children.length + 1;
+            let div = document.createElement('div');
+            div.className = "flex flex-col sm:flex-row items-center gap-2 bg-gray-50 p-2 rounded-xl border border-gray-200 baris-jodoh-item";
+            div.innerHTML = `
+                <input type="text" value="${escapeHtml(kiri)}" oninput="updateLivePreview()" class="input-jodoh-kiri flex-1 w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base md:text-xs outline-none" placeholder="Premis Kiri #${idx}">
+                <span class="text-gray-400 font-bold">➔</span>
+                <input type="text" value="${escapeHtml(kanan)}" oninput="updateLivePreview()" class="input-jodoh-kanan flex-1 w-full bg-white border border-emerald-300 rounded-lg px-3 py-2 text-base md:text-xs outline-none" placeholder="Pasangan Benar #${idx}">
+                <button type="button" onclick="this.parentElement.remove(); updateLivePreview();" class="text-red-400 hover:text-red-600 font-bold px-1 self-end sm:self-center">✕</button>
+            `;
+            cont.appendChild(div);
+            updateLivePreview();
+        }
+
+        function simpanButirSoalKeDaftar() {
+            let tipe = document.getElementById('tipeSoal').value;
+            let pertanyaan = ambilIsiEditorPertanyaan();
+            let terjemahan = document.getElementById('teksTerjemahan').value.trim();
+            let urlGambar = document.getElementById('urlGambar').value.trim();
+
+            if (!pertanyaan && !urlGambar) return Swal.fire('Oops', 'Teks pertanyaan tidak boleh kosong.', 'warning');
+
+            let idSoal = (indexEditAktif >= 0) ? daftarSoalPaket[indexEditAktif].id_soal : ('S' + Date.now().toString().slice(-5));
+            let objekSoal = {
+                id_soal: idSoal,
+                tipe: tipe,
+                pertanyaan: pertanyaan,
+                url_gambar: urlGambar,
+                opsi_a: "", opsi_b: "", opsi_c: "", opsi_d: "", opsi_e: "",
+                terjemahan: terjemahan
+            };
+            let kunciFinal = "";
+
+            if (tipe === 'PG' || tipe === 'PG_KOMPLEKS') {
+                objekSoal.opsi_a = sanitasiHtmlAman(document.getElementById('opsi_A').value.trim());
+                objekSoal.opsi_b = sanitasiHtmlAman(document.getElementById('opsi_B').value.trim());
+                objekSoal.opsi_c = sanitasiHtmlAman(document.getElementById('opsi_C').value.trim());
+                objekSoal.opsi_d = sanitasiHtmlAman(document.getElementById('opsi_D').value.trim());
+                objekSoal.opsi_e = sanitasiHtmlAman(document.getElementById('opsi_E').value.trim());
+
+                let checked = document.querySelectorAll('input[name="kunciObjektif"]:checked');
+                if (checked.length === 0) return Swal.fire('Oops', 'Pilih minimal satu kunci jawaban benar.', 'warning');
+                let arrK = [];
+                checked.forEach(c => arrK.push(c.value));
+                kunciFinal = arrK.join(',');
+            } 
+            else if (tipe === 'B_S') {
+                const isEng = document.getElementById('labelBSMode') && document.getElementById('labelBSMode').value === 'True / False';
+                objekSoal.opsi_a = isEng ? "True" : "Benar";
+                objekSoal.opsi_b = isEng ? "False" : "Salah";
+                let checked = document.querySelector('input[name="kunciObjektif"]:checked');
+                if (!checked) return Swal.fire('Oops', 'Tentukan kunci Benar/True atau Salah/False.', 'warning');
+                kunciFinal = checked.value;
+            } 
+            else if (tipe === 'TABEL_B_S') {
+                const isEng = document.getElementById('labelBSMode') && document.getElementById('labelBSMode').value === 'True / False';
+                if (isEng) {
+                    objekSoal.opsi_a = "True";
+                    objekSoal.opsi_b = "False";
+                }
+                let items = document.querySelectorAll('.baris-bs-item');
+                let arrBaris = [];
+                let arrKunci = [];
+                items.forEach((row, i) => {
+                    let teks = row.querySelector('.input-teks-bs').value.trim();
+                    let k = row.querySelector('.select-kunci-bs').value;
+                    if (teks) {
+                        let kode = (i + 1).toString();
+                        arrBaris.push({ kode: kode, teks: teks });
+                        arrKunci.push(`${kode}:${k}`);
+                    }
+                });
+                if (arrBaris.length === 0) return Swal.fire('Oops', 'Isi minimal satu pernyataan.', 'warning');
+                objekSoal.item_baris = arrBaris;
+                kunciFinal = arrKunci.join(', ');
+            } 
+            else if (tipe === 'MENJODOHKAN') {
+                let items = document.querySelectorAll('.baris-jodoh-item');
+                let kolomA = [];
+                let kolomB = [];
+                let arrKunci = [];
+                const abjad = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+                items.forEach((row, i) => {
+                    let kiri = row.querySelector('.input-jodoh-kiri').value.trim();
+                    let kanan = row.querySelector('.input-jodoh-kanan').value.trim();
+                    if (kiri && kanan) {
+                        let kodeA = (i + 1).toString();
+                        let kodeB = abjad[i] || ('B' + i);
+                        kolomA.push({ kode: kodeA, teks: kiri });
+                        kolomB.push({ kode: kodeB, teks: kanan });
+                        arrKunci.push(`${kodeA}:${kodeB}`);
+                    }
+                });
+
+                let pengecohStr = document.getElementById('pengecohJodoh').value.trim();
+                if (pengecohStr) {
+                    pengecohStr.split(',').forEach(p => {
+                        if (p.trim()) {
+                            let kodeB = abjad[kolomB.length] || ('B' + kolomB.length);
+                            kolomB.push({ kode: kodeB, teks: p.trim() });
+                        }
+                    });
+                }
+
+                for (let i = kolomB.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [kolomB[i], kolomB[j]] = [kolomB[j], kolomB[i]];
+                }
+
+                if (kolomA.length === 0) return Swal.fire('Oops', 'Isi minimal satu pasangan soal.', 'warning');
+                objekSoal.kolom_a = kolomA;
+                objekSoal.kolom_b = kolomB;
+                kunciFinal = arrKunci.join(', ');
+            } 
+            else if (tipe === 'ESSAY') {
+                kunciFinal = document.getElementById('kunciEssay').value.trim();
+            }
+
+            if (indexEditAktif >= 0) {
+                daftarSoalPaket[indexEditAktif] = objekSoal;
+            } else {
+                daftarSoalPaket.push(objekSoal);
+            }
+            kunciPaket[idSoal] = kunciFinal;
+
+            resetFormSoal();
+            renderDaftarSoalKanan();
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Soal masuk ke daftar paket!', showConfirmButton: false, timer: 1600 });
+        }
+
+        function resetFormSoal() {
+            indexEditAktif = -1;
+            document.getElementById('judulFormSoal').innerText = "➕ Tambah Butir Soal Baru";
+            document.getElementById('btnBatalEdit').classList.add('hidden');
+            document.getElementById('btnSimpanButir').innerText = "💾 Simpan Butir Soal ke Daftar Paket";
+            document.getElementById('editorPertanyaan').innerHTML = "";
+            document.getElementById('teksTerjemahan').value = "";
+            document.getElementById('urlGambar').value = "";
+            gantiTipeSoal();
+        }
+
+        function geserUrutanSoal(idx, arah) {
+            const target = idx + arah;
+            if (target < 0 || target >= daftarSoalPaket.length) return;
+            [daftarSoalPaket[idx], daftarSoalPaket[target]] = [daftarSoalPaket[target], daftarSoalPaket[idx]];
+            renderDaftarSoalKanan();
+        }
+
+        function editButirSoal(idx) {
+            let s = daftarSoalPaket[idx];
+            indexEditAktif = idx;
+            document.getElementById('judulFormSoal').innerText = `✏️ Edit Soal Nomor ${idx + 1}`;
+            document.getElementById('btnBatalEdit').classList.remove('hidden');
+            document.getElementById('btnSimpanButir').innerText = "✅ Perbarui Butir Soal";
+
+            document.getElementById('tipeSoal').value = s.tipe;
+            gantiTipeSoal();
+
+            document.getElementById('editorPertanyaan').innerHTML = formatKontenSoal(s.pertanyaan);
+            document.getElementById('teksTerjemahan').value = s.terjemahan || "";
+            document.getElementById('urlGambar').value = s.url_gambar || "";
+
+            let kunci = (kunciPaket[s.id_soal] || "").toString();
+            const isEngBS = /^true$/i.test((s.opsi_a || '').trim());
+
+            if (s.tipe === 'PG' || s.tipe === 'PG_KOMPLEKS') {
+                document.getElementById('opsi_A').value = s.opsi_a || "";
+                document.getElementById('opsi_B').value = s.opsi_b || "";
+                document.getElementById('opsi_C').value = s.opsi_c || "";
+                document.getElementById('opsi_D').value = s.opsi_d || "";
+                document.getElementById('opsi_E').value = s.opsi_e || "";
+                let arrK = kunci.split(',').map(x => x.trim());
+                document.querySelectorAll('input[name="kunciObjektif"]').forEach(inp => {
+                    inp.checked = arrK.includes(inp.value);
+                });
+            } else if (s.tipe === 'B_S') {
+                if (document.getElementById('labelBSMode')) {
+                    document.getElementById('labelBSMode').value = isEngBS ? 'True / False' : 'Benar / Salah';
+                    updateLabelKunciBSManual();
+                }
+                document.querySelectorAll('input[name="kunciObjektif"]').forEach(inp => {
+                    inp.checked = (inp.value === kunci.trim());
+                });
+            } else if (s.tipe === 'TABEL_B_S' && s.item_baris) {
+                if (document.getElementById('labelBSMode')) {
+                    document.getElementById('labelBSMode').value = isEngBS ? 'True / False' : 'Benar / Salah';
+                }
+                document.getElementById('containerBarisBS').innerHTML = "";
+                let mapK = {};
+                kunci.split(',').forEach(p => { let kv = p.split(':'); if(kv.length===2) mapK[kv[0].trim()] = kv[1].trim(); });
+                s.item_baris.forEach(item => {
+                    tambahBarisTabelBS(item.teks, mapK[item.kode] || 'B');
+                });
+            } else if (s.tipe === 'MENJODOHKAN' && s.kolom_a && s.kolom_b) {
+                document.getElementById('containerBarisJodoh').innerHTML = "";
+                let mapK = {};
+                kunci.split(',').forEach(p => { let kv = p.split(':'); if(kv.length===2) mapK[kv[0].trim()] = kv[1].trim(); });
+                let mapB = {};
+                s.kolom_b.forEach(b => mapB[b.kode] = b.teks);
+                s.kolom_a.forEach(a => {
+                    let kodeB = mapK[a.kode];
+                    tambahBarisJodoh(a.teks, mapB[kodeB] || "");
+                });
+            } else if (s.tipe === 'ESSAY') {
+                document.getElementById('kunciEssay').value = kunci;
+            }
+            updateLivePreview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function hapusButirSoal(idx) {
+            Swal.fire({ title: 'Hapus soal ini?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626', confirmButtonText: 'Hapus' }).then(res => {
+                if (res.isConfirmed) {
+                    let id = daftarSoalPaket[idx].id_soal;
+                    delete kunciPaket[id];
+                    daftarSoalPaket.splice(idx, 1);
+                    renderDaftarSoalKanan();
+                    updateLivePreview();
+                }
+            });
+        }
+
+        function renderDaftarSoalKanan() {
+            let cont = document.getElementById('listKartuSoal');
+            document.getElementById('lblJumlahSoal').innerText = daftarSoalPaket.length;
+
+            if (daftarSoalPaket.length === 0) {
+                cont.innerHTML = `<div class="text-center py-16 text-gray-400"><div class="text-4xl mb-2">📝</div><p class="text-xs font-medium">Belum ada soal di paket ini.<br>Mulai buat soal di formulir sebelah kiri atau Import Word (.docx).</p></div>`;
+                return;
+            }
+
+            let html = '';
+            daftarSoalPaket.forEach((s, idx) => {
+                let teksBersih = s.pertanyaan.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim().substring(0, 75);
+                html += `
+                <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl hover:border-indigo-300 transition">
+                    <div class="flex justify-between items-center mb-1.5 gap-1">
+                        <span class="text-[10px] font-black bg-[#1e3a8a] text-white px-2 py-0.5 rounded-md">#${idx + 1} • ${s.tipe.replace(/_/g, ' ')}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="geserUrutanSoal(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 bg-white border rounded text-[10px] font-bold disabled:opacity-30 hover:bg-gray-100" title="Naikkan">↑</button>
+                            <button onclick="geserUrutanSoal(${idx}, 1)" ${idx === daftarSoalPaket.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 bg-white border rounded text-[10px] font-bold disabled:opacity-30 hover:bg-gray-100" title="Turunkan">↓</button>
+                            <button onclick="editButirSoal(${idx})" class="text-xs font-bold text-blue-600 hover:underline ml-1">Edit</button>
+                            <span class="text-gray-300">|</span>
+                            <button onclick="hapusButirSoal(${idx})" class="text-xs font-bold text-red-500 hover:underline">Hapus</button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-700 font-medium line-clamp-2">${escapeHtml(teksBersih) || '(Soal Gambar)'}</p>
+                    <p class="text-[10px] text-emerald-700 font-bold mt-1.5">Kunci: ${escapeHtml((kunciPaket[s.id_soal] || '-').toString())}</p>
+                </div>`;
+            });
+            cont.innerHTML = html;
+        }
+
+        async function simpanSemuaKeFirestore() {
+            let kode = document.getElementById('inputKodePaket').value.trim().toUpperCase();
+            if (!kode) return Swal.fire('Oops', 'Isi Kode Paket Soal terlebih dahulu.', 'warning');
+            if (daftarSoalPaket.length === 0) return Swal.fire('Oops', 'Daftar soal masih kosong.', 'warning');
+
+            Swal.fire({ title: 'Menyimpan ke Server Ujian...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                await db.collection("bank_paket_soal").doc(kode).set({
+                    data_soal: JSON.stringify(daftarSoalPaket),
+                    updated_at: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                await db.collection("bank_paket_kunci").doc(kode).set({
+                    data_kunci: JSON.stringify(kunciPaket),
+                    updated_at: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                loadDaftarPaket();
+                Swal.fire('Berhasil Dipublish!', `Paket ${kode} (${daftarSoalPaket.length} soal) siap diujikan.`, 'success');
+            } catch (e) {
+                Swal.fire('Gagal Menyimpan', e.message, 'error');
+            }
+        }
+
+        function exportCsvSoal() {
+            let kode = document.getElementById('inputKodePaket').value.trim().toUpperCase() || "PAKET_SOAL";
+            if (daftarSoalPaket.length === 0) return Swal.fire('Kosong', 'Tidak ada soal dalam daftar untuk dibackup.', 'warning');
+
+            let csv = "id_soal,tipe,pertanyaan,url_gambar,opsi_a,opsi_b,opsi_c,opsi_d,opsi_e,terjemahan,data_akm_json,kunci_jawaban\n";
+            daftarSoalPaket.forEach(s => {
+                let akmObj = {};
+                if (s.item_baris) akmObj.item_baris = s.item_baris;
+                if (s.kolom_a) akmObj.kolom_a = s.kolom_a;
+                if (s.kolom_b) akmObj.kolom_b = s.kolom_b;
+                let akmStr = Object.keys(akmObj).length > 0 ? JSON.stringify(akmObj) : "";
+                let kunci = kunciPaket[s.id_soal] || "";
+
+                const esc = (val) => `"${(val || "").toString().replace(/"/g, '""')}"`;
+                csv += [
+                    esc(s.id_soal), esc(s.tipe), esc(s.pertanyaan), esc(s.url_gambar),
+                    esc(s.opsi_a), esc(s.opsi_b), esc(s.opsi_c), esc(s.opsi_d), esc(s.opsi_e),
+                    esc(s.terjemahan), esc(akmStr), esc(kunci)
+                ].join(",") + "\n";
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Backup_Soal_${kode}_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        }
+
+        function parseCsvRow(text) {
+            let result = [], cur = '', inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                let ch = text[i];
+                if (inQuotes) {
+                    if (ch === '"' && text[i+1] === '"') { cur += '"'; i++; }
+                    else if (ch === '"') { inQuotes = false; }
+                    else { cur += ch; }
+                } else {
+                    if (ch === '"') { inQuotes = true; }
+                    else if (ch === ',') { result.push(cur); cur = ''; }
+                    else { cur += ch; }
+                }
+            }
+            result.push(cur);
+            return result;
+        }
+
+        function importCsvSoal(input) {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const lines = e.target.result.split(/\r?\n/);
+                let importedSoal = [];
+                let importedKunci = {};
+
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i].trim()) continue;
+                    const cols = parseCsvRow(lines[i]);
+                    if (cols.length < 3) continue;
+
+                    let id_soal = cols[0] || ('S' + Date.now() + i);
+                    let tipe = (cols[1] || 'PG').toUpperCase();
+                    let kunciRaw = (cols[11] || '').trim();
+
+                    if (tipe === 'B_S') {
+                        if (/^(true|t)$/i.test(kunciRaw)) kunciRaw = 'A';
+                        else if (/^(false|f)$/i.test(kunciRaw)) kunciRaw = 'B';
+                    }
+
+                    let obj = {
+                        id_soal: id_soal,
+                        tipe: tipe,
+                        pertanyaan: sanitasiHtmlAman(cols[2] || ''),
+                        url_gambar: cols[3] || '',
+                        opsi_a: sanitasiHtmlAman(cols[4] || ''),
+                        opsi_b: sanitasiHtmlAman(cols[5] || ''),
+                        opsi_c: sanitasiHtmlAman(cols[6] || ''),
+                        opsi_d: sanitasiHtmlAman(cols[7] || ''),
+                        opsi_e: sanitasiHtmlAman(cols[8] || ''),
+                        terjemahan: cols[9] || ''
+                    };
+                    if (cols[10] && cols[10].trim() !== '') {
+                        try {
+                            let parsed = JSON.parse(cols[10]);
+                            Object.assign(obj, parsed);
+                        } catch(err) {}
+                    }
+                    importedSoal.push(obj);
+                    importedKunci[id_soal] = kunciRaw;
+                }
+
+                if (importedSoal.length > 0) {
+                    bufferImportSoal = importedSoal;
+                    bufferImportKunci = importedKunci;
+                    tampilkanModalFullPreview(importedSoal, importedKunci, false);
+                } else {
+                    Swal.fire('Gagal', 'Format CSV tidak valid atau kosong.', 'error');
+                }
+                input.value = "";
+            };
+            reader.readAsText(input.files[0]);
+        }
+    </script>
+</body>
+</html>
