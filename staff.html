@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -73,22 +73,22 @@
                 </button>
             </div>
             
-                    <nav class="bg-slate-50 border-t border-gray-200/80 px-4 sm:px-6 py-2.5">
-            <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <span class="w-full flex items-center justify-center gap-1.5 bg-[#1e3a8a] text-white px-3 py-2 rounded-xl font-bold text-xs text-center shadow-xs cursor-default">
-                    ⚙️ Sesi & Siswa
-                </span>
-                <a href="InputSoal.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    📝 Editor Bank Soal
-                </a>
-                <a href="dashboardguru.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    📡 Live Monitor
-                </a>
-                <a href="laporanadmin.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-purple-50 hover:text-purple-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    📊 Cetak Laporan
-                </a>
-            </div>
-        </nav>
+            <nav class="bg-slate-50 border-t border-gray-200/80 px-4 sm:px-6 py-2.5">
+                <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <span class="w-full flex items-center justify-center gap-1.5 bg-[#1e3a8a] text-white px-3 py-2 rounded-xl font-bold text-xs text-center shadow-xs cursor-default">
+                        ⚙️ Sesi & Siswa
+                    </span>
+                    <a href="InputSoal.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📝 Editor Bank Soal
+                    </a>
+                    <a href="dashboardguru.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📡 Live Monitor
+                    </a>
+                    <a href="laporanadmin.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-purple-50 hover:text-purple-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📊 Cetak Laporan
+                    </a>
+                </div>
+            </nav>
         </header>
 
         <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
@@ -122,7 +122,10 @@
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Pilih Paket Soal</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase">Pilih Paket Soal</label>
+                                <button type="button" onclick="muatDropdownPaketSoal(true)" class="text-[10px] font-bold text-indigo-600 hover:underline">🔄 Muat Ulang Paket</button>
+                            </div>
                             <select id="sesiPaket" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 font-bold text-base sm:text-sm text-gray-800 outline-none focus:border-[#1e3a8a]">
                                 <option value="">Memuat daftar paket...</option>
                             </select>
@@ -194,9 +197,14 @@
 
                 <!-- Tabel Daftar Sesi Aktif -->
                 <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-gray-200/80">
-                    <div class="border-b pb-3 mb-4">
-                        <h3 class="font-black text-gray-800 text-base">Daftar Sesi Ujian Terdaftar</h3>
-                        <p class="text-xs text-gray-500">Klik tombol status untuk membuka atau mengunci sesi secara instan</p>
+                    <div class="flex items-center justify-between gap-2 border-b pb-3 mb-4">
+                        <div>
+                            <h3 class="font-black text-gray-800 text-base">Daftar Sesi Ujian Terdaftar</h3>
+                            <p class="text-xs text-gray-500">Klik tombol status untuk membuka atau mengunci sesi secara instan</p>
+                        </div>
+                        <button onclick="muatDaftarSesiUjian(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl font-bold text-xs transition shrink-0">
+                            🔄 Refresh
+                        </button>
                     </div>
 
                     <div class="overflow-x-auto -mx-1 px-1">
@@ -228,10 +236,14 @@
                         <p class="text-xs text-gray-500">
                             Total: <span id="lblTotalSiswa" class="font-bold text-blue-700">0</span> Siswa • 
                             Diblokir Global: <span id="lblTotalBlokir" class="font-bold text-red-600">0</span> Siswa
+                            <span id="lblSumberCacheSiswa" class="ml-1 text-[11px] text-emerald-600 font-semibold"></span>
                         </p>
                     </div>
                     
                     <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                        <button onclick="muatDataSiswa(true)" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3.5 py-2 rounded-xl font-bold text-xs shadow-2xs transition">
+                            🔄 Sinkronkan Server
+                        </button>
                         <button onclick="tambahSiswaManual()" class="bg-[#1e3a8a] hover:bg-blue-900 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-xs transition">
                             ➕ Tambah Siswa
                         </button>
@@ -291,9 +303,12 @@
         const auth = firebase.auth();
         const db = firebase.firestore();
 
+        const CACHE_KEY_SISWA = "smart_assessment_master_siswa_v1";
+        const CACHE_KEY_PAKET = "smart_assessment_daftar_paket_v1";
+
         let daftarSemuaSiswa = [];
         let daftarSemuaSesi = [];
-        let unsubscribeSesi = null;
+        let siswaSudahDimuat = false;
 
         function escapeHtml(str) {
             return (str || '').toString()
@@ -304,17 +319,13 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // Pemantau Status Otentikasi Firebase Real-Time
+        // Pemantau Status Otentikasi Firebase
         auth.onAuthStateChanged(user => {
             document.getElementById('layar-loading-auth').classList.add('hidden');
             if (user) {
                 document.getElementById('lblEmailAdmin').innerText = user.email || 'Admin & Pengawas';
                 tampilkanDasbor();
             } else {
-                if (unsubscribeSesi) {
-                    unsubscribeSesi();
-                    unsubscribeSesi = null;
-                }
                 document.getElementById('layar-dasbor').classList.add('hidden');
                 document.getElementById('layar-login').classList.remove('hidden');
             }
@@ -348,9 +359,10 @@
         function tampilkanDasbor() {
             document.getElementById('layar-login').classList.add('hidden');
             document.getElementById('layar-dasbor').classList.remove('hidden');
-            muatDropdownPaketSoal();
-            pantauSesiUjian();
-            muatDataSiswa();
+            muatDropdownPaketSoal(false);
+            muatDaftarSesiUjian(false);
+            // Muat opsi kelas dari cache lokal (0 read jika cache sudah ada)
+            inisialisasiKelasDariCache();
         }
 
         async function logoutAdmin() {
@@ -365,12 +377,35 @@
             });
             document.getElementById(`konten-${namaTab}`).classList.remove('hidden');
             document.getElementById(`btnTab-${namaTab}`).className = "px-3 py-2.5 rounded-xl font-bold text-xs bg-[#1e3a8a] text-white shadow-xs transition text-center";
+
+            // Lazy-load data siswa hanya saat tab Data Siswa dibuka pertama kali
+            if (namaTab === 'siswa' && !siswaSudahDimuat) {
+                muatDataSiswa(false);
+            }
         }
 
         function gantiModeAksesSesi() {
             const mode = document.getElementById('sesiModeAkses').value;
             document.getElementById('boxPilihKelasSesi').classList.toggle('hidden', mode !== 'KELAS');
             document.getElementById('boxWhitelistNis').classList.toggle('hidden', mode !== 'WHITELIST');
+            if (mode === 'KELAS' && daftarSemuaSiswa.length === 0) {
+                muatDataSiswa(false);
+            }
+        }
+
+        function inisialisasiKelasDariCache() {
+            try {
+                const raw = localStorage.getItem(CACHE_KEY_SISWA);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        daftarSemuaSiswa = parsed;
+                        renderOpsiKelasSesi([]);
+                        return;
+                    }
+                }
+            } catch (e) {}
+            renderOpsiKelasSesi([]);
         }
 
         function renderOpsiKelasSesi(kelasTerpilih = []) {
@@ -378,7 +413,7 @@
             daftarSemuaSiswa.forEach(s => { if (s.kelas && s.kelas !== '-') setKelas.add(s.kelas); });
             const cont = document.getElementById('daftarCheckboxKelas');
             if (setKelas.size === 0) {
-                cont.innerHTML = `<span class="text-[11px] text-gray-400 p-1">Belum ada data kelas di master siswa.</span>`;
+                cont.innerHTML = `<span class="text-[11px] text-gray-400 p-1">Memuat daftar kelas...</span>`;
                 return;
             }
             let html = '';
@@ -394,16 +429,42 @@
             cont.innerHTML = html;
         }
 
-        async function muatDropdownPaketSoal() {
+        async function muatDropdownPaketSoal(paksaServer = false) {
+            const sel = document.getElementById('sesiPaket');
+            if (!paksaServer) {
+                try {
+                    const cached = sessionStorage.getItem(CACHE_KEY_PAKET);
+                    if (cached) {
+                        const list = JSON.parse(cached);
+                        if (Array.isArray(list) && list.length > 0) {
+                            isiOpsiSelectPaket(list);
+                            return;
+                        }
+                    }
+                } catch (e) {}
+            }
+
             try {
                 const snap = await db.collection("bank_paket_soal").get();
-                const sel = document.getElementById('sesiPaket');
-                sel.innerHTML = '<option value="">-- Pilih Paket Soal --</option>';
-                snap.forEach(doc => {
-                    const safeId = escapeHtml(doc.id);
-                    sel.innerHTML += `<option value="${safeId}">${safeId}</option>`;
-                });
+                const list = [];
+                snap.forEach(doc => list.push(doc.id));
+                list.sort();
+                try { sessionStorage.setItem(CACHE_KEY_PAKET, JSON.stringify(list)); } catch (e) {}
+                isiOpsiSelectPaket(list);
+                if (paksaServer) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Daftar paket diperbarui (${list.length})`, showConfirmButton: false, timer: 1300 });
+                }
             } catch (e) { console.error(e); }
+        }
+
+        function isiOpsiSelectPaket(list) {
+            const sel = document.getElementById('sesiPaket');
+            const valLama = sel.value;
+            sel.innerHTML = '<option value="">-- Pilih Paket Soal --</option>';
+            list.forEach(id => {
+                const safeId = escapeHtml(id);
+                sel.innerHTML += `<option value="${safeId}" ${id === valLama ? 'selected' : ''}>${safeId}</option>`;
+            });
         }
 
         async function simpanSesiUjian(e) {
@@ -435,7 +496,7 @@
 
             Swal.fire({ title: 'Menyimpan Sesi...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             try {
-                await db.collection("pengaturan_ujian").doc(id).set({
+                const payloadSesi = {
                     id_ujian: id,
                     paket_soal: paket,
                     durasi_menit: durasi,
@@ -448,7 +509,14 @@
                     whitelist_nis: whitelistNis,
                     blacklist_nis: blacklistNis,
                     updated_at: firebase.firestore.FieldValue.serverTimestamp()
-                });
+                };
+                await db.collection("pengaturan_ujian").doc(id).set(payloadSesi);
+
+                // Perbarui state lokal langsung tanpa read ulang Firestore
+                daftarSemuaSesi = daftarSemuaSesi.filter(x => x.id_ujian !== id);
+                daftarSemuaSesi.push(payloadSesi);
+                renderTabelDaftarSesi();
+
                 resetFormSesi();
                 Swal.fire({ icon: 'success', title: 'Sesi Disimpan!', timer: 1300, showConfirmButton: false });
             } catch (err) {
@@ -471,60 +539,73 @@
             renderOpsiKelasSesi([]);
         }
 
-        function pantauSesiUjian() {
-            if (unsubscribeSesi) unsubscribeSesi();
-            unsubscribeSesi = db.collection("pengaturan_ujian").onSnapshot(snap => {
+        async function muatDaftarSesiUjian(tampilkanToast = false) {
+            try {
+                const snap = await db.collection("pengaturan_ujian").get();
                 daftarSemuaSesi = [];
                 snap.forEach(doc => daftarSemuaSesi.push(doc.data()));
-                daftarSemuaSesi.sort((a, b) => (a.id_ujian || "").localeCompare(b.id_ujian || ""));
+                renderTabelDaftarSesi();
+                if (tampilkanToast) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Daftar sesi diperbarui', showConfirmButton: false, timer: 1200 });
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
 
-                const tbody = document.getElementById('tabelDaftarSesi');
-                if (daftarSemuaSesi.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400">Belum ada sesi ujian yang dibuat.</td></tr>`;
-                    return;
+        function renderTabelDaftarSesi() {
+            daftarSemuaSesi.sort((a, b) => (a.id_ujian || "").localeCompare(b.id_ujian || ""));
+            const tbody = document.getElementById('tabelDaftarSesi');
+            if (daftarSemuaSesi.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400">Belum ada sesi ujian yang dibuat.</td></tr>`;
+                return;
+            }
+
+            let html = "";
+            daftarSemuaSesi.forEach(s => {
+                const safeId = escapeHtml(s.id_ujian);
+                const safePaket = escapeHtml(s.paket_soal);
+                const isBuka = s.status === 'DIBUKA';
+                const badgeStatus = isBuka 
+                    ? `<button onclick="toggleStatusSesi('${safeId}', 'DITUTUP')" class="bg-emerald-100 text-emerald-700 border border-emerald-300 px-2.5 py-1 rounded-full font-bold hover:bg-emerald-200 transition whitespace-nowrap">🟢 DIBUKA</button>`
+                    : `<button onclick="toggleStatusSesi('${safeId}', 'DIBUKA')" class="bg-red-100 text-red-700 border border-red-300 px-2.5 py-1 rounded-full font-bold hover:bg-red-200 transition whitespace-nowrap">🔴 DITUTUP</button>`;
+
+                let infoTarget = `<span class="text-[10px] text-gray-500">Semua Siswa</span>`;
+                if (s.mode_akses === 'KELAS' && s.kelas_diizinkan) {
+                    infoTarget = `<span class="text-[10px] font-bold text-blue-700">Kelas: ${escapeHtml(s.kelas_diizinkan.join(', '))}</span>`;
+                } else if (s.mode_akses === 'WHITELIST' && s.whitelist_nis) {
+                    infoTarget = `<span class="text-[10px] font-bold text-emerald-700">Khusus ${s.whitelist_nis.length} NIS</span>`;
+                }
+                if (s.blacklist_nis && s.blacklist_nis.length > 0) {
+                    infoTarget += `<span class="text-[10px] font-bold text-red-600 block">🚫 ${s.blacklist_nis.length} NIS dikecualikan</span>`;
                 }
 
-                let html = "";
-                daftarSemuaSesi.forEach(s => {
-                    const safeId = escapeHtml(s.id_ujian);
-                    const safePaket = escapeHtml(s.paket_soal);
-                    const isBuka = s.status === 'DIBUKA';
-                    const badgeStatus = isBuka 
-                        ? `<button onclick="toggleStatusSesi('${safeId}', 'DITUTUP')" class="bg-emerald-100 text-emerald-700 border border-emerald-300 px-2.5 py-1 rounded-full font-bold hover:bg-emerald-200 transition whitespace-nowrap">🟢 DIBUKA</button>`
-                        : `<button onclick="toggleStatusSesi('${safeId}', 'DIBUKA')" class="bg-red-100 text-red-700 border border-red-300 px-2.5 py-1 rounded-full font-bold hover:bg-red-200 transition whitespace-nowrap">🔴 DITUTUP</button>`;
-
-                    let infoTarget = `<span class="text-[10px] text-gray-500">Semua Siswa</span>`;
-                    if (s.mode_akses === 'KELAS' && s.kelas_diizinkan) {
-                        infoTarget = `<span class="text-[10px] font-bold text-blue-700">Kelas: ${escapeHtml(s.kelas_diizinkan.join(', '))}</span>`;
-                    } else if (s.mode_akses === 'WHITELIST' && s.whitelist_nis) {
-                        infoTarget = `<span class="text-[10px] font-bold text-emerald-700">Khusus ${s.whitelist_nis.length} NIS</span>`;
-                    }
-                    if (s.blacklist_nis && s.blacklist_nis.length > 0) {
-                        infoTarget += `<span class="text-[10px] font-bold text-red-600 block">🚫 ${s.blacklist_nis.length} NIS dikecualikan</span>`;
-                    }
-
-                    html += `
-                    <tr class="hover:bg-gray-50">
-                        <td class="p-3 font-black text-blue-900 whitespace-nowrap">${safeId}</td>
-                        <td class="p-3">
-                            <span class="font-bold text-gray-800 block">${safePaket}</span>
-                            ${infoTarget}
-                        </td>
-                        <td class="p-3 text-center text-[11px] font-semibold text-gray-600 whitespace-nowrap">${s.durasi_menit}m ${s.acak_soal ? '• 🔀' : ''}</td>
-                        <td class="p-3 text-center">${badgeStatus}</td>
-                        <td class="p-3 text-center space-x-1 whitespace-nowrap">
-                            <button onclick="editSesi('${safeId}')" class="text-blue-600 font-bold hover:underline">Edit</button>
-                            <span class="text-gray-300">|</span>
-                            <button onclick="hapusSesi('${safeId}')" class="text-red-500 font-bold hover:underline">Hapus</button>
-                        </td>
-                    </tr>`;
-                });
-                tbody.innerHTML = html;
+                html += `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-3 font-black text-blue-900 whitespace-nowrap">${safeId}</td>
+                    <td class="p-3">
+                        <span class="font-bold text-gray-800 block">${safePaket}</span>
+                        ${infoTarget}
+                    </td>
+                    <td class="p-3 text-center text-[11px] font-semibold text-gray-600 whitespace-nowrap">${s.durasi_menit}m ${s.acak_soal ? '• 🔀' : ''}</td>
+                    <td class="p-3 text-center">${badgeStatus}</td>
+                    <td class="p-3 text-center space-x-1 whitespace-nowrap">
+                        <button onclick="editSesi('${safeId}')" class="text-blue-600 font-bold hover:underline">Edit</button>
+                        <span class="text-gray-300">|</span>
+                        <button onclick="hapusSesi('${safeId}')" class="text-red-500 font-bold hover:underline">Hapus</button>
+                    </td>
+                </tr>`;
             });
+            tbody.innerHTML = html;
         }
 
         async function toggleStatusSesi(id, statusBaru) {
             await db.collection("pengaturan_ujian").doc(id).update({ status: statusBaru });
+            const item = daftarSemuaSesi.find(x => x.id_ujian === id);
+            if (item) {
+                item.status = statusBaru;
+                renderTabelDaftarSesi();
+            }
             Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Sesi ${id} -> ${statusBaru}`, showConfirmButton: false, timer: 1400 });
         }
 
@@ -551,21 +632,66 @@
 
         function hapusSesi(id) {
             Swal.fire({ title: `Hapus Sesi ${id}?`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626', confirmButtonText: 'Hapus' }).then(async res => {
-                if (res.isConfirmed) await db.collection("pengaturan_ujian").doc(id).delete();
+                if (res.isConfirmed) {
+                    await db.collection("pengaturan_ujian").doc(id).delete();
+                    daftarSemuaSesi = daftarSemuaSesi.filter(x => x.id_ujian !== id);
+                    renderTabelDaftarSesi();
+                }
             });
         }
 
-        async function muatDataSiswa() {
-            const snap = await db.collection("data_siswa").get();
-            daftarSemuaSiswa = [];
-            snap.forEach(doc => daftarSemuaSiswa.push({ nis: doc.id, ...doc.data() }));
+        function simpanCacheSiswaLokal() {
+            try {
+                localStorage.setItem(CACHE_KEY_SISWA, JSON.stringify(daftarSemuaSiswa));
+            } catch (e) {}
+        }
+
+        function segarkanTampilanSiswaLokal(labelSumber = "") {
             daftarSemuaSiswa.sort((a, b) => (a.kelas || "").localeCompare(b.kelas || "") || (a.nama || "").localeCompare(b.nama || ""));
-            
             document.getElementById('lblTotalSiswa').innerText = daftarSemuaSiswa.length;
             document.getElementById('lblTotalBlokir').innerText = daftarSemuaSiswa.filter(s => s.status_aktif === false).length;
-            
+            if (labelSumber) {
+                document.getElementById('lblSumberCacheSiswa').innerText = labelSumber;
+            }
             renderOpsiKelasSesi([]);
             filterTabelSiswa();
+        }
+
+        // Memuat data siswa dari localStorage terlebih dahulu (0 Read) kecuali dipaksa sinkron ke server
+        async function muatDataSiswa(paksaServer = false) {
+            if (!paksaServer) {
+                try {
+                    const rawCache = localStorage.getItem(CACHE_KEY_SISWA);
+                    if (rawCache) {
+                        const parsed = JSON.parse(rawCache);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            daftarSemuaSiswa = parsed;
+                            siswaSudahDimuat = true;
+                            segarkanTampilanSiswaLokal("• (Memori Lokal - 0 Read)");
+                            return;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            if (paksaServer) {
+                Swal.fire({ title: 'Menarik Data Siswa dari Server...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            }
+
+            try {
+                const snap = await db.collection("data_siswa").get();
+                daftarSemuaSiswa = [];
+                snap.forEach(doc => daftarSemuaSiswa.push({ nis: doc.id, ...doc.data() }));
+                siswaSudahDimuat = true;
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal("• (Tersinkron Server)");
+
+                if (paksaServer) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${daftarSemuaSiswa.length} siswa disinkronkan`, showConfirmButton: false, timer: 1500 });
+                }
+            } catch (err) {
+                if (paksaServer) Swal.fire('Gagal', err.message, 'error');
+            }
         }
 
         function renderTabelSiswa(list) {
@@ -631,18 +757,25 @@
                     confirmButtonText: '🔒 Blokir Siswa'
                 });
                 if (isConfirmed) {
+                    const alasanTeks = alasan || "Akses ujian Anda sedang ditangguhkan. Hubungi panitia.";
                     await db.collection("data_siswa").doc(nis).update({
                         status_aktif: false,
-                        alasan_blokir: alasan || "Akses ujian Anda sedang ditangguhkan. Hubungi panitia."
+                        alasan_blokir: alasanTeks
                     });
-                    muatDataSiswa();
+                    s.status_aktif = false;
+                    s.alasan_blokir = alasanTeks;
+                    simpanCacheSiswaLokal();
+                    segarkanTampilanSiswaLokal();
                 }
             } else {
                 await db.collection("data_siswa").doc(nis).update({
                     status_aktif: true,
                     alasan_blokir: ""
                 });
-                muatDataSiswa();
+                s.status_aktif = true;
+                s.alasan_blokir = "";
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal();
                 Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Akses ${s.nama} diaktifkan kembali`, showConfirmButton: false, timer: 1600 });
             }
         }
@@ -665,13 +798,18 @@
             });
 
             if (formValues && formValues[0] && formValues[1]) {
-                await db.collection("data_siswa").doc(formValues[0]).set({
+                const nisBaru = formValues[0];
+                const dataBaru = {
                     nama: formValues[1],
                     kelas: formValues[2] || "-",
                     status_aktif: true,
                     alasan_blokir: ""
-                });
-                muatDataSiswa();
+                };
+                await db.collection("data_siswa").doc(nisBaru).set(dataBaru);
+                daftarSemuaSiswa = daftarSemuaSiswa.filter(x => x.nis !== nisBaru);
+                daftarSemuaSiswa.push({ nis: nisBaru, ...dataBaru });
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal();
                 Swal.fire({ icon: 'success', title: 'Siswa Ditambahkan', timer: 1200, showConfirmButton: false });
             }
         }
@@ -698,7 +836,10 @@
                     nama: formValues[0],
                     kelas: formValues[1] || "-"
                 });
-                muatDataSiswa();
+                s.nama = formValues[0];
+                s.kelas = formValues[1] || "-";
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal();
                 Swal.fire({ icon: 'success', title: 'Data Diperbarui', timer: 1200, showConfirmButton: false });
             }
         }
@@ -707,7 +848,9 @@
             Swal.fire({ title: `Hapus ${nama}?`, text: `NIS: ${nis}`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626', confirmButtonText: 'Hapus' }).then(async res => {
                 if (res.isConfirmed) {
                     await db.collection("data_siswa").doc(nis).delete();
-                    muatDataSiswa();
+                    daftarSemuaSiswa = daftarSemuaSiswa.filter(x => x.nis !== nis);
+                    simpanCacheSiswaLokal();
+                    segarkanTampilanSiswaLokal();
                 }
             });
         }
@@ -730,13 +873,19 @@
                     
                     if (i === 0 && cols[0].toUpperCase() === 'NIS') continue;
                     if (cols.length >= 2 && cols[0] !== "") {
-                        const docRef = db.collection("data_siswa").doc(cols[0]);
-                        batch.set(docRef, {
+                        const nisCsv = cols[0];
+                        const dataCsv = {
                             nama: cols[1],
                             kelas: cols[2] || "-",
                             status_aktif: true,
                             alasan_blokir: ""
-                        }, { merge: true });
+                        };
+                        const docRef = db.collection("data_siswa").doc(nisCsv);
+                        batch.set(docRef, dataCsv, { merge: true });
+
+                        daftarSemuaSiswa = daftarSemuaSiswa.filter(x => x.nis !== nisCsv);
+                        daftarSemuaSiswa.push({ nis: nisCsv, ...dataCsv });
+
                         count++;
                         if (count % 450 === 0) {
                             await batch.commit();
@@ -747,7 +896,9 @@
                 if (count % 450 !== 0) await batch.commit();
 
                 input.value = "";
-                await muatDataSiswa();
+                siswaSudahDimuat = true;
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal("• (Tersinkron Server)");
                 Swal.fire('Import Selesai!', `Berhasil mengimpor ${count} data siswa ke Firestore.`, 'success');
             };
             reader.readAsText(input.files[0]);
