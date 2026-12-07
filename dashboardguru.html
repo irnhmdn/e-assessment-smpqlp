@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -66,18 +66,18 @@
         </header>
 
         <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
-            <!-- BAR KONTROL SINKRONISASI HEMAT KUOTA -->
+            <!-- BAR KONTROL SINKRONISASI ULTRA-IRIT READ -->
             <div class="bg-white px-4 py-3 rounded-2xl shadow-xs border border-gray-200/80 mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 text-xs">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
-                    <span class="font-bold text-gray-700">Auto-Sync 30 Detik</span>
+                    <span id="dotStatusSync" class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span>
+                    <span id="lblModeSync" class="font-bold text-gray-700">Mode Manual (Hemat Kuota)</span>
                     <span class="text-gray-400 hidden sm:inline">|</span>
                     <span id="lblTerakhirSync" class="text-[11px] text-gray-500 font-medium">Memuat data...</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200">
-                        <input type="checkbox" id="chkAutoRefresh" checked onchange="aturAutoRefresh()" class="w-3.5 h-3.5 text-emerald-600 rounded">
-                        <span>Otomatis</span>
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200" title="Aktifkan untuk refresh otomatis setiap 3 menit">
+                        <input type="checkbox" id="chkAutoRefresh" onchange="aturAutoRefresh()" class="w-3.5 h-3.5 text-emerald-600 rounded">
+                        <span>Auto 3 Menit</span>
                     </label>
                     <button onclick="tarikDataMonitor(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-2xs transition flex items-center gap-1">
                         <span>🔄 Refresh Sekarang</span>
@@ -159,6 +159,9 @@
         const auth = firebase.auth();
         const db = firebase.firestore();
 
+        // Interval Auto-Refresh opsional: 180.000 ms (3 Menit)
+        const INTERVAL_POLLING_MS = 180000;
+
         let semuaLog = [];
         let intervalPolling = null;
 
@@ -171,7 +174,6 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // Penjaga Otentikasi Firebase dengan Timeout Otomatis 5 Detik
         let authTerverifikasi = false;
         let sisaDetikAuth = 5;
         const intervalCountdownAuth = setInterval(() => {
@@ -210,7 +212,6 @@
             window.location.href = 'staff.html';
         }
 
-        // Memuat daftar sesi ujian agar query log hanya menarik sesi yang dipilih (hemat read)
         async function muatDaftarSesiUjian() {
             try {
                 const snapSesi = await db.collection("pengaturan_ujian").get();
@@ -247,10 +248,18 @@
                 intervalPolling = null;
             }
             const aktif = document.getElementById('chkAutoRefresh').checked;
+            const dot = document.getElementById('dotStatusSync');
+            const lbl = document.getElementById('lblModeSync');
+
             if (aktif) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse inline-block";
+                lbl.innerText = "Auto-Sync 3 Menit Aktif";
                 intervalPolling = setInterval(() => {
                     if (!document.hidden) tarikDataMonitor(false);
-                }, 30000);
+                }, INTERVAL_POLLING_MS);
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-slate-400 inline-block";
+                lbl.innerText = "Mode Manual (Hemat Kuota)";
             }
         }
 
