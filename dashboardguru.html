@@ -22,9 +22,13 @@
 <body class="bg-slate-100 min-h-screen pb-12 antialiased">
 
     <!-- LAYAR LOADING VERIFIKASI OTENTIKASI FIREBASE -->
-    <div id="layar-loading-auth" class="fixed inset-0 bg-slate-100 z-50 flex flex-col items-center justify-center p-4">
+    <div id="layar-loading-auth" class="fixed inset-0 bg-slate-100 z-50 flex flex-col items-center justify-center p-4 text-center">
         <div class="w-10 h-10 border-4 border-[#1e3a8a] border-t-transparent rounded-full animate-spin mb-3"></div>
-        <p class="text-xs font-bold text-slate-600 tracking-wide">Memverifikasi sesi pengawas...</p>
+        <p class="text-xs font-bold text-slate-600 tracking-wide mb-1">Memverifikasi sesi pengawas...</p>
+        <p class="text-[11px] text-slate-400 mb-4">Otomatis beralih ke halaman login dalam <span id="hitungMundurAuth" class="font-bold text-indigo-600">5</span> detik jika tertahan</p>
+        <a href="staff.html" class="bg-white hover:bg-indigo-50 text-[#1e3a8a] border border-indigo-200 px-4 py-2 rounded-xl font-bold text-xs shadow-2xs transition">
+            Ke Halaman Login Staff →
+        </a>
     </div>
 
     <div id="konten-utama" class="hidden">
@@ -43,25 +47,44 @@
                 </button>
             </div>
             
-                    <nav class="bg-slate-50 border-t border-gray-200/80 px-4 sm:px-6 py-2.5">
-            <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <a href="staff.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-800 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    ⚙️ Sesi & Siswa
-                </a>
-                <a href="InputSoal.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    📝 Editor Bank Soal
-                </a>
-                <span class="w-full flex items-center justify-center gap-1.5 bg-emerald-600 text-white px-3 py-2 rounded-xl font-bold text-xs text-center shadow-xs cursor-default">
-                    📡 Live Monitor
-                </span>
-                <a href="laporanadmin.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-purple-50 hover:text-purple-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    📊 Cetak Laporan
-                </a>
-            </div>
-        </nav>
+            <nav class="bg-slate-50 border-t border-gray-200/80 px-4 sm:px-6 py-2.5">
+                <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <a href="staff.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-800 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        ⚙️ Sesi & Siswa
+                    </a>
+                    <a href="InputSoal.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📝 Editor Bank Soal
+                    </a>
+                    <span class="w-full flex items-center justify-center gap-1.5 bg-emerald-600 text-white px-3 py-2 rounded-xl font-bold text-xs text-center shadow-xs cursor-default">
+                        📡 Live Monitor
+                    </span>
+                    <a href="laporanadmin.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-purple-50 hover:text-purple-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📊 Cetak Laporan
+                    </a>
+                </div>
+            </nav>
         </header>
 
         <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
+            <!-- BAR KONTROL SINKRONISASI HEMAT KUOTA -->
+            <div class="bg-white px-4 py-3 rounded-2xl shadow-xs border border-gray-200/80 mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
+                    <span class="font-bold text-gray-700">Auto-Sync 30 Detik</span>
+                    <span class="text-gray-400 hidden sm:inline">|</span>
+                    <span id="lblTerakhirSync" class="text-[11px] text-gray-500 font-medium">Memuat data...</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200">
+                        <input type="checkbox" id="chkAutoRefresh" checked onchange="aturAutoRefresh()" class="w-3.5 h-3.5 text-emerald-600 rounded">
+                        <span>Otomatis</span>
+                    </label>
+                    <button onclick="tarikDataMonitor(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-2xs transition flex items-center gap-1">
+                        <span>🔄 Refresh Sekarang</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- KARTU RINGKASAN STATISTIK -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5 mb-5 sm:mb-6">
                 <div class="bg-white p-4 md:p-5 rounded-3xl shadow-xs border border-gray-200/80">
@@ -85,8 +108,8 @@
             <!-- PANEL FILTER & TABEL MONITOR -->
             <div class="bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-gray-200/80">
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-                    <select id="filterSesi" onchange="renderTabelMonitor()" class="bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-700 outline-none focus:border-emerald-500">
-                        <option value="">Semua ID Sesi Ujian</option>
+                    <select id="filterSesi" onchange="gantiFilterSesi()" class="bg-indigo-50/60 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-indigo-950 outline-none focus:border-emerald-500">
+                        <option value="">-- Memuat Sesi Ujian --</option>
                     </select>
                     <select id="filterKelas" onchange="renderTabelMonitor()" class="bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-700 outline-none focus:border-emerald-500">
                         <option value="">Semua Kelas</option>
@@ -115,7 +138,7 @@
                             </tr>
                         </thead>
                         <tbody id="tbodyMonitor" class="text-xs divide-y divide-gray-100">
-                            <tr><td colspan="8" class="p-8 text-center text-gray-400">Menghubungkan ke server real-time...</td></tr>
+                            <tr><td colspan="8" class="p-8 text-center text-gray-400">Menghubungkan ke server...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -137,7 +160,7 @@
         const db = firebase.firestore();
 
         let semuaLog = [];
-        let unsubscribeLog = null;
+        let intervalPolling = null;
 
         function escapeHtml(str) {
             return (str || '').toString()
@@ -148,48 +171,124 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // Penjaga Otentikasi Firebase Real-Time
-        auth.onAuthStateChanged(user => {
+        // Penjaga Otentikasi Firebase dengan Timeout Otomatis 5 Detik
+        let authTerverifikasi = false;
+        let sisaDetikAuth = 5;
+        const intervalCountdownAuth = setInterval(() => {
+            sisaDetikAuth--;
+            const el = document.getElementById('hitungMundurAuth');
+            if (el && sisaDetikAuth > 0) el.innerText = sisaDetikAuth;
+        }, 1000);
+        const timerTimeoutAuth = setTimeout(() => {
+            if (!authTerverifikasi) {
+                clearInterval(intervalCountdownAuth);
+                window.location.replace('staff.html');
+            }
+        }, 5000);
+
+        auth.onAuthStateChanged(async user => {
+            authTerverifikasi = true;
+            clearTimeout(timerTimeoutAuth);
+            clearInterval(intervalCountdownAuth);
+
             if (user) {
                 document.getElementById('layar-loading-auth').classList.add('hidden');
                 document.getElementById('konten-utama').classList.remove('hidden');
                 document.getElementById('lblEmailPengawas').innerText = user.email || 'Live Monitor Pengawas';
-                mulaiPantauLog();
+                await muatDaftarSesiUjian();
+                await tarikDataMonitor(false);
+                aturAutoRefresh();
             } else {
-                if (unsubscribeLog) {
-                    unsubscribeLog();
-                    unsubscribeLog = null;
-                }
-                window.location.href = 'staff.html';
+                if (intervalPolling) clearInterval(intervalPolling);
+                window.location.replace('staff.html');
             }
         });
 
         async function logoutStaff() {
+            if (intervalPolling) clearInterval(intervalPolling);
             await auth.signOut();
             window.location.href = 'staff.html';
         }
 
-        function mulaiPantauLog() {
-            if (unsubscribeLog) unsubscribeLog();
-            unsubscribeLog = db.collection("log_sesi_ujian").onSnapshot(snap => {
+        // Memuat daftar sesi ujian agar query log hanya menarik sesi yang dipilih (hemat read)
+        async function muatDaftarSesiUjian() {
+            try {
+                const snapSesi = await db.collection("pengaturan_ujian").get();
+                const sel = document.getElementById('filterSesi');
+                let daftarSesi = [];
+                snapSesi.forEach(doc => {
+                    daftarSesi.push({ id: doc.id, ...doc.data() });
+                });
+                daftarSesi.sort((a, b) => (a.status === 'DIBUKA' ? -1 : 1));
+
+                sel.innerHTML = '';
+                if (daftarSesi.length === 0) {
+                    sel.innerHTML = `<option value="__SEMUA__">Semua Sesi Ujian</option>`;
+                    return;
+                }
+
+                daftarSesi.forEach(s => {
+                    const labelStatus = s.status === 'DIBUKA' ? '🟢 AKTIF' : '⚫ DITUTUP';
+                    sel.innerHTML += `<option value="${escapeHtml(s.id)}">${escapeHtml(s.id)} (${escapeHtml(s.paket_soal || '-')}) - ${labelStatus}</option>`;
+                });
+                sel.innerHTML += `<option value="__SEMUA__">📂 Tampilkan Semua Riwayat Sesi</option>`;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function gantiFilterSesi() {
+            tarikDataMonitor(true);
+        }
+
+        function aturAutoRefresh() {
+            if (intervalPolling) {
+                clearInterval(intervalPolling);
+                intervalPolling = null;
+            }
+            const aktif = document.getElementById('chkAutoRefresh').checked;
+            if (aktif) {
+                intervalPolling = setInterval(() => {
+                    if (!document.hidden) tarikDataMonitor(false);
+                }, 30000);
+            }
+        }
+
+        async function tarikDataMonitor(tampilkanToast) {
+            const fSesi = document.getElementById('filterSesi').value;
+            try {
+                let queryRef = db.collection("log_sesi_ujian");
+                if (fSesi && fSesi !== '__SEMUA__') {
+                    queryRef = queryRef.where("id_ujian", "==", fSesi);
+                } else {
+                    queryRef = queryRef.limit(300);
+                }
+
+                const snap = await queryRef.get();
                 semuaLog = [];
-                const setSesi = new Set();
                 const setKelas = new Set();
 
                 snap.forEach(doc => {
                     const d = { docId: doc.id, ...doc.data() };
                     semuaLog.push(d);
-                    if (d.id_ujian) setSesi.add(d.id_ujian);
                     if (d.kelas) setKelas.add(d.kelas);
                 });
 
                 const prioritas = { 'TERKUNCI': 1, 'AKTIF': 2, 'SELESAI': 3 };
                 semuaLog.sort((a, b) => (prioritas[a.status] || 9) - (prioritas[b.status] || 9) || (a.nama || "").localeCompare(b.nama || ""));
 
-                perbaruiOpsiFilter('filterSesi', setSesi, 'Semua ID Sesi Ujian');
                 perbaruiOpsiFilter('filterKelas', setKelas, 'Semua Kelas');
                 renderTabelMonitor();
-            });
+
+                const jamSekarang = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                document.getElementById('lblTerakhirSync').innerText = `Terakhir diperbarui: ${jamSekarang}`;
+
+                if (tampilkanToast) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Data diperbarui (${semuaLog.length} peserta)`, showConfirmButton: false, timer: 1300 });
+                }
+            } catch (e) {
+                console.error(e);
+            }
         }
 
         function perbaruiOpsiFilter(elId, setVal, labelDefault) {
@@ -203,12 +302,11 @@
         }
 
         function renderTabelMonitor() {
-            const fSesi = document.getElementById('filterSesi').value;
             const fKelas = document.getElementById('filterKelas').value;
             const fStatus = document.getElementById('filterStatus').value;
             const qCari = document.getElementById('cariPeserta').value.toLowerCase();
 
-            const dataStat = semuaLog.filter(d => (!fSesi || d.id_ujian === fSesi) && (!fKelas || d.kelas === fKelas));
+            const dataStat = semuaLog.filter(d => (!fKelas || d.kelas === fKelas));
             document.getElementById('statTotal').innerText = dataStat.length;
             document.getElementById('statAktif').innerText = dataStat.filter(d => d.status === 'AKTIF').length;
             document.getElementById('statTerkunci').innerText = dataStat.filter(d => d.status === 'TERKUNCI').length;
@@ -221,7 +319,7 @@
 
             const tbody = document.getElementById('tbodyMonitor');
             if (hasil.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-gray-400">Tidak ada data peserta yang sesuai filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-gray-400">Tidak ada data peserta pada sesi/filter ini.</td></tr>`;
                 return;
             }
 
@@ -269,6 +367,12 @@
                 status: 'AKTIF',
                 pelanggaran: 0
             });
+            const item = semuaLog.find(x => x.docId === docId);
+            if (item) {
+                item.status = 'AKTIF';
+                item.pelanggaran = 0;
+                renderTabelMonitor();
+            }
             Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Kunci ${nama} dibuka!`, showConfirmButton: false, timer: 1800 });
         }
 
@@ -283,6 +387,8 @@
             }).then(async res => {
                 if (res.isConfirmed) {
                     await db.collection("log_sesi_ujian").doc(docId).delete();
+                    semuaLog = semuaLog.filter(x => x.docId !== docId);
+                    renderTabelMonitor();
                     Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Sesi direset', showConfirmButton: false, timer: 1500 });
                 }
             });
