@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -208,6 +208,9 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
+        // Interval Auto-Save ke Firestore: 180.000 ms (3 Menit)
+        const INTERVAL_SYNC_MS = 180000;
+
         let dataSesi = null;
         let daftarSoal = [];
         let jawabanSiswa = {};
@@ -223,7 +226,7 @@
         let adaPerubahanBelumTerkirim = false;
         let storageKeyLokal = "";
 
-        let kunciWaktuServer = Object.freeze({ batasMs: 0, offsetMs: 0 });
+        let batasWaktuMs = 0;
         let lebarLayarAwal = window.innerWidth;
         let pernahMasukFullscreen = false;
 
@@ -305,10 +308,6 @@
             return temp.innerHTML;
         }
 
-        function waktuSekarangTersinkronMs() {
-            return Date.now() + kunciWaktuServer.offsetMs;
-        }
-
         function acakSoalBerdasarkanNis(arraySoal, nisStr) {
             let arr = [...arraySoal];
             let seed = 0;
@@ -368,6 +367,29 @@
             }
         }
 
+        // Ambil paket soal dari cache lokal terlebih dahulu agar refresh tidak membaca Firestore ulang
+        async function ambilPaketSoalHematRead(kodePaket, sesiId) {
+            const cacheKeySoal = `cache_paket_soal_${sesiId}_${kodePaket}`;
+            try {
+                const cached = localStorage.getItem(cacheKeySoal);
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+
+            const docSoal = await db.collection("bank_paket_soal").doc(kodePaket).get();
+            if (!docSoal.exists) throw new Error(`Paket soal ${kodePaket} tidak ditemukan.`);
+            const rawDaftar = JSON.parse(docSoal.data().data_soal || "[]");
+            if (rawDaftar.length === 0) throw new Error("Paket soal masih kosong.");
+
+            try {
+                localStorage.setItem(cacheKeySoal, JSON.stringify(rawDaftar));
+            } catch (e) {}
+
+            return rawDaftar;
+        }
+
         window.onload = async () => {
             const rawSesi = sessionStorage.getItem('sesiUjian_data');
             if (!rawSesi) {
@@ -416,18 +438,12 @@
                 document.getElementById('lblIdentitasSiswa').innerText = `${dataSesi.paket} • ${dataSesi.nama} (${dataSesi.kelas})`;
                 document.getElementById('infoPesertaTerkunci').innerText = `${dataSesi.nis} - ${dataSesi.nama} (${dataSesi.kelas})`;
 
-                const docSoal = await db.collection("bank_paket_soal").doc(dataSesi.paket).get();
-                if (!docSoal.exists) throw new Error(`Paket soal ${dataSesi.paket} tidak ditemukan.`);
-                let rawDaftar = JSON.parse(docSoal.data().data_soal || "[]");
-                if (rawDaftar.length === 0) throw new Error("Paket soal masih kosong.");
-
+                const rawDaftar = await ambilPaketSoalHematRead(dataSesi.paket, dataSesi.id_ujian);
                 daftarSoal = dataSesi.acak_soal ? acakSoalBerdasarkanNis(rawDaftar, dataSesi.nis) : rawDaftar;
 
                 let statusAwal = 'AKTIF';
-                let serverBatasMs = 0;
-                let serverOffsetMs = 0;
 
-                // Cek cache lokal untuk memulihkan jawaban terakhir & offset waktu tanpa double read/write
+                // Pulihkan jawaban & batas waktu dari cache lokal bila ada
                 let cacheLokal = null;
                 try {
                     const rawCache = localStorage.getItem(storageKeyLokal);
@@ -451,13 +467,10 @@
                         adaPerubahanBelumTerkirim = true;
                     }
                     jumlahPelanggaran = prev.pelanggaran || 0;
-
-                    const mulaiServerMs = prev.waktu_mulai && typeof prev.waktu_mulai.toMillis === 'function'
-                        ? prev.waktu_mulai.toMillis()
-                        : Date.now();
-                    serverBatasMs = prev.batas_waktu_ms || (mulaiServerMs + durasiMs);
-                    serverOffsetMs = (cacheLokal && typeof cacheLokal.offsetMs === 'number') ? cacheLokal.offsetMs : 0;
+                    batasWaktuMs = prev.batas_waktu_ms || (cacheLokal && cacheLokal.batasWaktuMs) || (Date.now() + durasiMs);
                 } else {
+                    // Cukup 1x set() tanpa tambahan get() & update() ulang
+                    batasWaktuMs = Date.now() + durasiMs;
                     await docLogRef.set({
                         nis: dataSesi.nis,
                         nama: dataSesi.nama,
@@ -466,25 +479,10 @@
                         paket: dataSesi.paket,
                         status: 'AKTIF',
                         pelanggaran: 0,
-                        batas_waktu_ms: Date.now() + durasiMs,
+                        batas_waktu_ms: batasWaktuMs,
                         waktu_mulai: firebase.firestore.FieldValue.serverTimestamp()
                     });
-
-                    const snapBaru = await docLogRef.get();
-                    const dataBaru = snapBaru.data();
-                    const mulaiServerMs = dataBaru.waktu_mulai && typeof dataBaru.waktu_mulai.toMillis === 'function'
-                        ? dataBaru.waktu_mulai.toMillis()
-                        : Date.now();
-                    serverOffsetMs = mulaiServerMs - Date.now();
-                    serverBatasMs = mulaiServerMs + durasiMs;
-
-                    await docLogRef.update({ batas_waktu_ms: serverBatasMs });
                 }
-
-                kunciWaktuServer = Object.freeze({
-                    batasMs: serverBatasMs,
-                    offsetMs: serverOffsetMs
-                });
 
                 simpanCacheLokal();
 
@@ -496,12 +494,12 @@
                 window.addEventListener('offline', () => setStatusSync('offline'));
                 window.addEventListener('online', () => kirimBatchKeFirestore());
 
-                // Sinkronisasi berkala setiap 45 detik (hanya menulis jika ada perubahan jawaban)
+                // Sinkronisasi berkala setiap 3 menit (180 detik) jika ada perubahan jawaban
                 intervalSyncServer = setInterval(() => {
                     if (adaPerubahanBelumTerkirim && !ujianSudahSelesai && navigator.onLine) {
                         kirimBatchKeFirestore();
                     }
-                }, 45000);
+                }, INTERVAL_SYNC_MS);
 
                 Swal.close();
                 mulaiTimer();
@@ -528,7 +526,7 @@
             try {
                 localStorage.setItem(storageKeyLokal, JSON.stringify({
                     jawaban: jawabanSiswa,
-                    offsetMs: kunciWaktuServer.offsetMs,
+                    batasWaktuMs: batasWaktuMs,
                     updatedAt: Date.now()
                 }));
             } catch (e) {}
@@ -538,7 +536,7 @@
             const el = document.getElementById('indikatorSync');
             if (state === 'saving') {
                 el.className = "text-[11px] font-bold text-amber-600 flex items-center gap-1";
-                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-ping inline-block"></span> Menyimpan...`;
+                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-ping inline-block"></span> Menyimpan ke server...`;
             } else if (state === 'offline') {
                 el.className = "text-[11px] font-bold text-red-600 flex items-center gap-1";
                 el.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span> Offline (Tersimpan Lokal)`;
@@ -550,7 +548,7 @@
 
         function mulaiTimer() {
             timerInterval = setInterval(() => {
-                const sisaMs = kunciWaktuServer.batasMs - waktuSekarangTersinkronMs();
+                const sisaMs = batasWaktuMs - Date.now();
                 if (sisaMs <= 0) {
                     clearInterval(timerInterval);
                     document.getElementById('timerDisplay').innerText = "00:00:00";
@@ -574,7 +572,6 @@
             jumlahPelanggaran++;
             let statusBaru = jumlahPelanggaran >= 3 ? 'TERKUNCI' : 'AKTIF';
 
-            // Tulis ke Firestore hanya jika status berubah TERKUNCI (hemat write pada pelanggaran ringan 1-2)
             if (statusBaru === 'TERKUNCI') {
                 docLogRef.update({
                     pelanggaran: jumlahPelanggaran,
@@ -901,7 +898,6 @@
             } catch (e) {}
         }
 
-        // Simpan instan ke localStorage, lalu antrekan sinkronisasi batch ke Firestore tiap 45 detik
         function tandaiPerubahanJawaban() {
             adaPerubahanBelumTerkirim = true;
             simpanCacheLokal();
