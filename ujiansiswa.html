@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -67,9 +67,12 @@
             Sistem mendeteksi Anda meninggalkan layar ujian sebanyak <b>3 kali</b>. Seluruh soal disembunyikan demi menjaga integritas ujian.<br><br>
             Silakan angkat tangan dan melapor kepada <b>Pengawas Ruangan</b> untuk membuka kunci akses Anda.
         </p>
-        <div class="bg-white/10 px-5 py-2.5 rounded-full text-xs font-mono text-amber-300 border border-white/10" id="infoPesertaTerkunci">
+        <div class="bg-white/10 px-5 py-2.5 rounded-full text-xs font-mono text-amber-300 border border-white/10 mb-5" id="infoPesertaTerkunci">
             Menunggu otorisasi pengawas...
         </div>
+        <button onclick="cekStatusBukaKunci()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider px-6 py-3.5 rounded-2xl shadow-lg transition active:scale-95">
+            🔓 Cek Status Kunci dari Pengawas
+        </button>
     </div>
 
     <!-- OVERLAY WAJIB LAYAR PENUH (FULLSCREEN GATE) -->
@@ -212,17 +215,18 @@
         let indexSoalAktif = 0;
         let jumlahPelanggaran = 0;
         let timerInterval = null;
+        let intervalSyncServer = null;
         let docLogRef = null;
         let ujianSudahSelesai = false;
         let isLayarTerkunci = false;
         let waktuPelanggaranTerakhirMs = 0;
+        let adaPerubahanBelumTerkirim = false;
+        let storageKeyLokal = "";
 
-        // Kunci waktu otoritatif server dalam objek tersegel
         let kunciWaktuServer = Object.freeze({ batasMs: 0, offsetMs: 0 });
         let lebarLayarAwal = window.innerWidth;
         let pernahMasukFullscreen = false;
 
-        // Deteksi dukungan Fullscreen API (iPhone Safari tidak mendukung requestFullscreen pada halaman web)
         function isFullscreenDidukung() {
             const el = document.documentElement;
             const isIphone = /iPhone|iPod/i.test(navigator.userAgent);
@@ -339,6 +343,31 @@
             }
         }
 
+        async function cekStatusBukaKunci() {
+            if (!docLogRef) return;
+            Swal.fire({ title: 'Memeriksa Status...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const snap = await docLogRef.get();
+                Swal.close();
+                if (!snap.exists) return;
+                const d = snap.data();
+                if (d.status === 'SELESAI') {
+                    ujianSudahSelesai = true;
+                    sessionStorage.removeItem('sesiUjian_data');
+                    localStorage.removeItem(storageKeyLokal);
+                    window.location.href = 'index.html';
+                } else if (d.status === 'AKTIF') {
+                    jumlahPelanggaran = d.pelanggaran || 0;
+                    setKunciLayar(false);
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Kunci dibuka oleh Pengawas!', timer: 2200, showConfirmButton: false });
+                } else {
+                    Swal.fire('Masih Terkunci', 'Pengawas belum membuka kunci akses Anda. Silakan melapor kepada pengawas ruangan.', 'warning');
+                }
+            } catch (e) {
+                Swal.fire('Gagal', 'Periksa koneksi internet Anda.', 'error');
+            }
+        }
+
         window.onload = async () => {
             const rawSesi = sessionStorage.getItem('sesiUjian_data');
             if (!rawSesi) {
@@ -355,6 +384,7 @@
 
             try {
                 const logId = `${identitasAwal.id_ujian}_${identitasAwal.nis}`;
+                storageKeyLokal = `ujian_cache_${logId}`;
                 docLogRef = db.collection("log_sesi_ujian").doc(logId);
 
                 const [docSiswa, docSesi, docLog] = await Promise.all([
@@ -397,10 +427,18 @@
                 let serverBatasMs = 0;
                 let serverOffsetMs = 0;
 
+                // Cek cache lokal untuk memulihkan jawaban terakhir & offset waktu tanpa double read/write
+                let cacheLokal = null;
+                try {
+                    const rawCache = localStorage.getItem(storageKeyLokal);
+                    if (rawCache) cacheLokal = JSON.parse(rawCache);
+                } catch (e) {}
+
                 if (docLog.exists) {
                     const prev = docLog.data();
                     if (prev.status === 'SELESAI') {
                         ujianSudahSelesai = true;
+                        localStorage.removeItem(storageKeyLokal);
                         Swal.fire('Info', 'Ujian Anda sudah selesai.', 'info').then(() => window.location.href = 'index.html');
                         return;
                     }
@@ -408,18 +446,17 @@
                     if (prev.jawaban) {
                         try { jawabanSiswa = JSON.parse(prev.jawaban); } catch(e) {}
                     }
+                    if (cacheLokal && cacheLokal.jawaban) {
+                        Object.assign(jawabanSiswa, cacheLokal.jawaban);
+                        adaPerubahanBelumTerkirim = true;
+                    }
                     jumlahPelanggaran = prev.pelanggaran || 0;
 
                     const mulaiServerMs = prev.waktu_mulai && typeof prev.waktu_mulai.toMillis === 'function'
                         ? prev.waktu_mulai.toMillis()
                         : Date.now();
                     serverBatasMs = prev.batas_waktu_ms || (mulaiServerMs + durasiMs);
-
-                    await docLogRef.update({ _last_resume: firebase.firestore.FieldValue.serverTimestamp() });
-                    const snapResume = await docLogRef.get();
-                    if (snapResume.exists && snapResume.data()._last_resume) {
-                        serverOffsetMs = snapResume.data()._last_resume.toMillis() - Date.now();
-                    }
+                    serverOffsetMs = (cacheLokal && typeof cacheLokal.offsetMs === 'number') ? cacheLokal.offsetMs : 0;
                 } else {
                     await docLogRef.set({
                         nis: dataSesi.nis,
@@ -449,41 +486,22 @@
                     offsetMs: serverOffsetMs
                 });
 
+                simpanCacheLokal();
+
                 sessionStorage.setItem('sesiUjian_data', JSON.stringify({
                     nis: dataSesi.nis,
                     id_ujian: dataSesi.id_ujian
                 }));
 
                 window.addEventListener('offline', () => setStatusSync('offline'));
-                window.addEventListener('online', () => syncJawabanSementara());
+                window.addEventListener('online', () => kirimBatchKeFirestore());
 
-                docLogRef.onSnapshot(snap => {
-                    if (!snap.exists || ujianSudahSelesai) return;
-                    const dataSnap = snap.data();
-                    const st = dataSnap.status;
-                    if (typeof dataSnap.pelanggaran === 'number') jumlahPelanggaran = dataSnap.pelanggaran;
-
-                    if (st === 'SELESAI') {
-                        ujianSudahSelesai = true;
-                        clearInterval(timerInterval);
-                        sessionStorage.removeItem('sesiUjian_data');
-                        if (isSedangFullscreen() && document.exitFullscreen) {
-                            document.exitFullscreen().catch(() => {});
-                        }
-                        Swal.fire('Ujian Diakhiri', 'Pengawas telah menyelesaikan sesi ujian Anda.', 'info')
-                            .then(() => window.location.href = 'index.html');
-                        return;
+                // Sinkronisasi berkala setiap 45 detik (hanya menulis jika ada perubahan jawaban)
+                intervalSyncServer = setInterval(() => {
+                    if (adaPerubahanBelumTerkirim && !ujianSudahSelesai && navigator.onLine) {
+                        kirimBatchKeFirestore();
                     }
-
-                    if (st === 'TERKUNCI') {
-                        setKunciLayar(true);
-                    } else if (st === 'AKTIF') {
-                        if (isLayarTerkunci) {
-                            setKunciLayar(false);
-                            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Kunci dibuka oleh Pengawas!', timer: 2500, showConfirmButton: false });
-                        }
-                    }
-                });
+                }, 45000);
 
                 Swal.close();
                 mulaiTimer();
@@ -492,7 +510,6 @@
                     setKunciLayar(true);
                 } else {
                     tampilkanSoal(0);
-                    // Wajibkan layar penuh pada perangkat yang mendukung Fullscreen API
                     if (isFullscreenDidukung() && !isSedangFullscreen()) {
                         tampilkanGerbangFullscreen(false);
                     }
@@ -506,6 +523,17 @@
             }
         };
 
+        function simpanCacheLokal() {
+            if (!storageKeyLokal) return;
+            try {
+                localStorage.setItem(storageKeyLokal, JSON.stringify({
+                    jawaban: jawabanSiswa,
+                    offsetMs: kunciWaktuServer.offsetMs,
+                    updatedAt: Date.now()
+                }));
+            } catch (e) {}
+        }
+
         function setStatusSync(state) {
             const el = document.getElementById('indikatorSync');
             if (state === 'saving') {
@@ -513,7 +541,7 @@
                 el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-ping inline-block"></span> Menyimpan...`;
             } else if (state === 'offline') {
                 el.className = "text-[11px] font-bold text-red-600 flex items-center gap-1";
-                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span> Offline (Cek Wi-Fi)`;
+                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span> Offline (Tersimpan Lokal)`;
             } else {
                 el.className = "text-[11px] font-bold text-emerald-600 flex items-center gap-1";
                 el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Tersimpan`;
@@ -540,16 +568,20 @@
         function catatPelanggaranLayar(alasanPesan) {
             if (ujianSudahSelesai || isLayarTerkunci || !docLogRef) return;
             const kini = Date.now();
-            if (kini - waktuPelanggaranTerakhirMs < 1800) return;
+            if (kini - waktuPelanggaranTerakhirMs < 2500) return;
             waktuPelanggaranTerakhirMs = kini;
 
             jumlahPelanggaran++;
             let statusBaru = jumlahPelanggaran >= 3 ? 'TERKUNCI' : 'AKTIF';
-            docLogRef.update({
-                pelanggaran: jumlahPelanggaran,
-                status: statusBaru
-            });
+
+            // Tulis ke Firestore hanya jika status berubah TERKUNCI (hemat write pada pelanggaran ringan 1-2)
             if (statusBaru === 'TERKUNCI') {
+                docLogRef.update({
+                    pelanggaran: jumlahPelanggaran,
+                    status: 'TERKUNCI',
+                    jawaban: JSON.stringify(jawabanSiswa)
+                });
+                adaPerubahanBelumTerkirim = false;
                 setKunciLayar(true);
             } else {
                 const infoTeks = alasanPesan || 'Dilarang keluar dari layar ujian atau membuka split-screen';
@@ -565,7 +597,6 @@
                 catatPelanggaranLayar();
             });
 
-            // Pemantau keluar dari mode layar penuh (Fullscreen)
             const onFullscreenChange = () => {
                 if (ujianSudahSelesai || isLayarTerkunci) return;
                 if (pernahMasukFullscreen && !isSedangFullscreen()) {
@@ -576,7 +607,6 @@
             document.addEventListener("fullscreenchange", onFullscreenChange);
             document.addEventListener("webkitfullscreenchange", onFullscreenChange);
 
-            // Deteksi penyempitan layar mendadak (split-screen / floating window di laptop/tablet)
             window.addEventListener("resize", () => {
                 const selisihLebar = Math.abs(window.innerWidth - lebarLayarAwal);
                 if (selisihLebar > 220 && window.innerWidth < lebarLayarAwal) {
@@ -586,7 +616,6 @@
             });
         }
 
-        // BLOKIR KLIK KANAN, COPY-PASTE & DEVTOOLS / INSPECT ELEMENT
         function aktifkanProteksiBrowser() {
             document.addEventListener('contextmenu', e => {
                 if (e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') {
@@ -630,7 +659,6 @@
             });
         }
 
-        // FORMATTER CERDAS ARAB PENUH (RTL) VS SISIPAN ARAB (INLINE)
         function isDominanArab(teksPolos) {
             const bersih = (teksPolos || "").replace(/[\s0-9\.\,\?\!\:\;\-\(\)\[\]\"\'\/\\]+/g, '');
             if (!bersih) return false;
@@ -873,22 +901,32 @@
             } catch (e) {}
         }
 
-        let debounceSaveTimer = null;
-        function syncJawabanSementara() {
-            if (!docLogRef || ujianSudahSelesai) return;
+        // Simpan instan ke localStorage, lalu antrekan sinkronisasi batch ke Firestore tiap 45 detik
+        function tandaiPerubahanJawaban() {
+            adaPerubahanBelumTerkirim = true;
+            simpanCacheLokal();
+            setStatusSync(navigator.onLine ? 'saved' : 'offline');
+        }
+
+        function kirimBatchKeFirestore() {
+            if (!docLogRef || ujianSudahSelesai || !adaPerubahanBelumTerkirim) return;
             setStatusSync('saving');
-            clearTimeout(debounceSaveTimer);
-            debounceSaveTimer = setTimeout(() => {
-                docLogRef.update({ jawaban: JSON.stringify(jawabanSiswa) })
-                    .then(() => setStatusSync('saved'))
-                    .catch(() => setStatusSync('offline'));
-            }, 500);
+            adaPerubahanBelumTerkirim = false;
+            docLogRef.update({
+                jawaban: JSON.stringify(jawabanSiswa),
+                pelanggaran: jumlahPelanggaran
+            })
+            .then(() => setStatusSync('saved'))
+            .catch(() => {
+                adaPerubahanBelumTerkirim = true;
+                setStatusSync('offline');
+            });
         }
 
         function pilihPG(idSoal, kode) {
             jawabanSiswa[idSoal] = kode;
             tampilkanSoal(indexSoalAktif);
-            syncJawabanSementara();
+            tandaiPerubahanJawaban();
         }
 
         function togglePGKompleks(idSoal, kode) {
@@ -898,27 +936,27 @@
             if (arr.length > 0) jawabanSiswa[idSoal] = arr.sort().join(',');
             else delete jawabanSiswa[idSoal];
             tampilkanSoal(indexSoalAktif);
-            syncJawabanSementara();
+            tandaiPerubahanJawaban();
         }
 
         function pilihTabelBS(idSoal, kodeBaris, nilai) {
             if (typeof jawabanSiswa[idSoal] !== 'object' || jawabanSiswa[idSoal] === null) jawabanSiswa[idSoal] = {};
             jawabanSiswa[idSoal][kodeBaris] = nilai;
             tampilkanSoal(indexSoalAktif);
-            syncJawabanSementara();
+            tandaiPerubahanJawaban();
         }
 
         function pilihJodoh(idSoal, kodeA, kodeB) {
             if (typeof jawabanSiswa[idSoal] !== 'object' || jawabanSiswa[idSoal] === null) jawabanSiswa[idSoal] = {};
             if (kodeB) jawabanSiswa[idSoal][kodeA] = kodeB;
             else delete jawabanSiswa[idSoal][kodeA];
-            syncJawabanSementara();
+            tandaiPerubahanJawaban();
         }
 
         function isiEssay(idSoal, teks) {
             if (teks.trim() !== '') jawabanSiswa[idSoal] = teks;
             else delete jawabanSiswa[idSoal];
-            syncJawabanSementara();
+            tandaiPerubahanJawaban();
         }
 
         function toggleRagu() {
@@ -1029,15 +1067,18 @@
         async function kirimJawabanFinal(otomatisWaktuHabis) {
             ujianSudahSelesai = true;
             clearInterval(timerInterval);
+            if (intervalSyncServer) clearInterval(intervalSyncServer);
             Swal.fire({ title: 'Mengirim Jawaban...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
             try {
                 await docLogRef.update({
                     status: 'SELESAI',
+                    pelanggaran: jumlahPelanggaran,
                     jawaban: JSON.stringify(jawabanSiswa),
                     waktu_selesai: firebase.firestore.FieldValue.serverTimestamp()
                 });
                 sessionStorage.removeItem('sesiUjian_data');
+                localStorage.removeItem(storageKeyLokal);
                 if (isSedangFullscreen() && document.exitFullscreen) {
                     document.exitFullscreen().catch(() => {});
                 }
