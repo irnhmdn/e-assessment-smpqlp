@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -103,7 +103,7 @@
             </div>
 
             <!-- ========================================================= -->
-            <!-- KONTEN TAB 1: PENGATURAN SESI & PEMBATASAN PESERTA        -->
+            <!-- KONTEN TAB 1: PENGATURAN SESI & RILIS HASIL                -->
             <!-- ========================================================= -->
             <div id="konten-sesi" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-gray-200/80 h-fit">
@@ -170,9 +170,20 @@
                             </div>
                         </div>
 
+                        <!-- PENGATURAN RILIS HASIL KE PORTAL NILAI SISWA -->
+                        <div class="bg-indigo-50/70 border border-indigo-200 p-3.5 rounded-2xl">
+                            <label class="block text-[11px] font-extrabold text-indigo-900 uppercase mb-1">📢 Status Rilis Hasil (Portal Nilai Siswa)</label>
+                            <select id="sesiRilisHasil" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-base md:text-xs font-bold text-indigo-950 outline-none focus:border-indigo-700">
+                                <option value="SEMBUNYIKAN">🙈 Sembunyikan dari Portal Hasil</option>
+                                <option value="NILAI_SAJA">📊 Tampilkan Nilai Akhir Saja</option>
+                                <option value="NILAI_DAN_KUNCI">🔓 Tampilkan Nilai + Lembar Kunci Jawaban</option>
+                            </select>
+                            <p class="text-[10px] text-indigo-700/80 mt-1">Mengatur apakah ujian ini muncul di web Portal Hasil Ujian Siswa.</p>
+                        </div>
+
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center pt-1">
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Status Sesi</label>
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Status Ujian</label>
                                 <select id="sesiStatus" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2.5 font-bold text-base md:text-xs text-gray-800 outline-none focus:border-[#1e3a8a]">
                                     <option value="DIBUKA">🟢 DIBUKA</option>
                                     <option value="DITUTUP">🔴 DITUTUP</option>
@@ -200,7 +211,7 @@
                     <div class="flex items-center justify-between gap-2 border-b pb-3 mb-4">
                         <div>
                             <h3 class="font-black text-gray-800 text-base">Daftar Sesi Ujian Terdaftar</h3>
-                            <p class="text-xs text-gray-500">Klik tombol status untuk membuka atau mengunci sesi secara instan</p>
+                            <p class="text-xs text-gray-500">Atur status ujian & rilis hasil ke portal siswa secara instan</p>
                         </div>
                         <button onclick="muatDaftarSesiUjian(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl font-bold text-xs transition shrink-0">
                             🔄 Refresh
@@ -208,13 +219,13 @@
                     </div>
 
                     <div class="overflow-x-auto -mx-1 px-1">
-                        <table class="w-full min-w-[560px] text-left border-collapse">
+                        <table class="w-full min-w-[660px] text-left border-collapse">
                             <thead>
                                 <tr class="bg-gray-50 border-b text-gray-500 text-[11px] uppercase tracking-wider">
                                     <th class="p-3 font-bold">ID Sesi</th>
                                     <th class="p-3 font-bold">Paket & Target</th>
-                                    <th class="p-3 font-bold text-center">Durasi</th>
-                                    <th class="p-3 font-bold text-center">Status</th>
+                                    <th class="p-3 font-bold text-center">Status Ujian</th>
+                                    <th class="p-3 font-bold text-center">Rilis Portal Hasil</th>
                                     <th class="p-3 font-bold text-center">Aksi</th>
                                 </tr>
                             </thead>
@@ -361,7 +372,6 @@
             document.getElementById('layar-dasbor').classList.remove('hidden');
             muatDropdownPaketSoal(false);
             muatDaftarSesiUjian(false);
-            // Muat opsi kelas dari cache lokal (0 read jika cache sudah ada)
             inisialisasiKelasDariCache();
         }
 
@@ -378,7 +388,6 @@
             document.getElementById(`konten-${namaTab}`).classList.remove('hidden');
             document.getElementById(`btnTab-${namaTab}`).className = "px-3 py-2.5 rounded-xl font-bold text-xs bg-[#1e3a8a] text-white shadow-xs transition text-center";
 
-            // Lazy-load data siswa hanya saat tab Data Siswa dibuka pertama kali
             if (namaTab === 'siswa' && !siswaSudahDimuat) {
                 muatDataSiswa(false);
             }
@@ -430,7 +439,6 @@
         }
 
         async function muatDropdownPaketSoal(paksaServer = false) {
-            const sel = document.getElementById('sesiPaket');
             if (!paksaServer) {
                 try {
                     const cached = sessionStorage.getItem(CACHE_KEY_PAKET);
@@ -475,6 +483,7 @@
             const mulai = document.getElementById('sesiMulai').value;
             const selesai = document.getElementById('sesiSelesai').value;
             const status = document.getElementById('sesiStatus').value;
+            const rilisHasil = document.getElementById('sesiRilisHasil').value;
             const acakSoal = document.getElementById('sesiAcak').checked;
 
             const modeAkses = document.getElementById('sesiModeAkses').value;
@@ -503,6 +512,7 @@
                     waktu_mulai: mulai || "",
                     waktu_selesai: selesai || "",
                     status: status,
+                    rilis_hasil: rilisHasil,
                     acak_soal: acakSoal,
                     mode_akses: modeAkses,
                     kelas_diizinkan: kelasDiizinkan,
@@ -512,7 +522,6 @@
                 };
                 await db.collection("pengaturan_ujian").doc(id).set(payloadSesi);
 
-                // Perbarui state lokal langsung tanpa read ulang Firestore
                 daftarSemuaSesi = daftarSemuaSesi.filter(x => x.id_ujian !== id);
                 daftarSemuaSesi.push(payloadSesi);
                 renderTabelDaftarSesi();
@@ -531,6 +540,7 @@
             document.getElementById('sesiMulai').value = "";
             document.getElementById('sesiSelesai').value = "";
             document.getElementById('sesiStatus').value = "DIBUKA";
+            document.getElementById('sesiRilisHasil').value = "SEMBUNYIKAN";
             document.getElementById('sesiAcak').checked = true;
             document.getElementById('sesiModeAkses').value = "SEMUA";
             document.getElementById('sesiWhitelistNis').value = "";
@@ -570,11 +580,23 @@
                     ? `<button onclick="toggleStatusSesi('${safeId}', 'DITUTUP')" class="bg-emerald-100 text-emerald-700 border border-emerald-300 px-2.5 py-1 rounded-full font-bold hover:bg-emerald-200 transition whitespace-nowrap">🟢 DIBUKA</button>`
                     : `<button onclick="toggleStatusSesi('${safeId}', 'DIBUKA')" class="bg-red-100 text-red-700 border border-red-300 px-2.5 py-1 rounded-full font-bold hover:bg-red-200 transition whitespace-nowrap">🔴 DITUTUP</button>`;
 
-                let infoTarget = `<span class="text-[10px] text-gray-500">Semua Siswa</span>`;
+                const modeRilis = s.rilis_hasil || 'SEMBUNYIKAN';
+                let warnaSelectRilis = 'bg-slate-100 text-slate-600 border-slate-300';
+                if (modeRilis === 'NILAI_SAJA') warnaSelectRilis = 'bg-amber-50 text-amber-800 border-amber-300';
+                else if (modeRilis === 'NILAI_DAN_KUNCI') warnaSelectRilis = 'bg-indigo-50 text-indigo-800 border-indigo-300';
+
+                const selectRilis = `
+                <select onchange="ubahRilisHasilSesi('${safeId}', this.value)" class="border rounded-xl px-2 py-1 text-[11px] font-bold outline-none cursor-pointer ${warnaSelectRilis}">
+                    <option value="SEMBUNYIKAN" ${modeRilis === 'SEMBUNYIKAN' ? 'selected' : ''}>🙈 Sembunyikan</option>
+                    <option value="NILAI_SAJA" ${modeRilis === 'NILAI_SAJA' ? 'selected' : ''}>📊 Nilai Saja</option>
+                    <option value="NILAI_DAN_KUNCI" ${modeRilis === 'NILAI_DAN_KUNCI' ? 'selected' : ''}>🔓 Nilai & Kunci</option>
+                </select>`;
+
+                let infoTarget = `<span class="text-[10px] text-gray-500">Semua Siswa • ${s.durasi_menit}m</span>`;
                 if (s.mode_akses === 'KELAS' && s.kelas_diizinkan) {
-                    infoTarget = `<span class="text-[10px] font-bold text-blue-700">Kelas: ${escapeHtml(s.kelas_diizinkan.join(', '))}</span>`;
+                    infoTarget = `<span class="text-[10px] font-bold text-blue-700">Kelas: ${escapeHtml(s.kelas_diizinkan.join(', '))} • ${s.durasi_menit}m</span>`;
                 } else if (s.mode_akses === 'WHITELIST' && s.whitelist_nis) {
-                    infoTarget = `<span class="text-[10px] font-bold text-emerald-700">Khusus ${s.whitelist_nis.length} NIS</span>`;
+                    infoTarget = `<span class="text-[10px] font-bold text-emerald-700">Khusus ${s.whitelist_nis.length} NIS • ${s.durasi_menit}m</span>`;
                 }
                 if (s.blacklist_nis && s.blacklist_nis.length > 0) {
                     infoTarget += `<span class="text-[10px] font-bold text-red-600 block">🚫 ${s.blacklist_nis.length} NIS dikecualikan</span>`;
@@ -587,8 +609,8 @@
                         <span class="font-bold text-gray-800 block">${safePaket}</span>
                         ${infoTarget}
                     </td>
-                    <td class="p-3 text-center text-[11px] font-semibold text-gray-600 whitespace-nowrap">${s.durasi_menit}m ${s.acak_soal ? '• 🔀' : ''}</td>
                     <td class="p-3 text-center">${badgeStatus}</td>
+                    <td class="p-3 text-center">${selectRilis}</td>
                     <td class="p-3 text-center space-x-1 whitespace-nowrap">
                         <button onclick="editSesi('${safeId}')" class="text-blue-600 font-bold hover:underline">Edit</button>
                         <span class="text-gray-300">|</span>
@@ -609,6 +631,25 @@
             Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Sesi ${id} -> ${statusBaru}`, showConfirmButton: false, timer: 1400 });
         }
 
+        async function ubahRilisHasilSesi(id, modeRilisBaru) {
+            try {
+                await db.collection("pengaturan_ujian").doc(id).update({ rilis_hasil: modeRilisBaru });
+                const item = daftarSemuaSesi.find(x => x.id_ujian === id);
+                if (item) {
+                    item.rilis_hasil = modeRilisBaru;
+                    renderTabelDaftarSesi();
+                }
+                const labelMap = {
+                    'SEMBUNYIKAN': 'Disembunyikan dari Portal Hasil',
+                    'NILAI_SAJA': 'Dirilis (Nilai Akhir Saja)',
+                    'NILAI_DAN_KUNCI': 'Dirilis Penuh (Nilai & Kunci Jawaban)'
+                };
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${id}: ${labelMap[modeRilisBaru]}`, showConfirmButton: false, timer: 1600 });
+            } catch (err) {
+                Swal.fire('Gagal', err.message, 'error');
+            }
+        }
+
         function editSesi(id) {
             const s = daftarSemuaSesi.find(x => x.id_ujian === id);
             if (!s) return;
@@ -618,6 +659,7 @@
             document.getElementById('sesiMulai').value = s.waktu_mulai || "";
             document.getElementById('sesiSelesai').value = s.waktu_selesai || "";
             document.getElementById('sesiStatus').value = s.status || "DIBUKA";
+            document.getElementById('sesiRilisHasil').value = s.rilis_hasil || "SEMBUNYIKAN";
             document.getElementById('sesiAcak').checked = !!s.acak_soal;
 
             const mode = s.mode_akses || "SEMUA";
@@ -657,7 +699,6 @@
             filterTabelSiswa();
         }
 
-        // Memuat data siswa dari localStorage terlebih dahulu (0 Read) kecuali dipaksa sinkron ke server
         async function muatDataSiswa(paksaServer = false) {
             if (!paksaServer) {
                 try {
