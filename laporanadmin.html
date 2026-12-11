@@ -52,42 +52,48 @@
                 </button>
             </div>
             
-                    <nav class="no-print bg-slate-50 border-t border-gray-200/80 px-4 sm:px-6 py-2.5">
-            <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <a href="staff.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-800 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    ⚙️ Sesi & Siswa
-                </a>
-                <a href="InputSoal.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    📝 Editor Bank Soal
-                </a>
-                <a href="dashboardguru.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
-                    📡 Live Monitor
-                </a>
-                <span class="w-full flex items-center justify-center gap-1.5 bg-purple-600 text-white px-3 py-2 rounded-xl font-bold text-xs text-center shadow-xs cursor-default">
-                    📊 Cetak Laporan
-                </span>
-            </div>
-        </nav>
+            <nav class="no-print bg-slate-50 border-t border-gray-200/80 px-4 sm:px-6 py-2.5">
+                <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <a href="staff.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-800 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        ⚙️ Sesi & Siswa
+                    </a>
+                    <a href="InputSoal.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📝 Editor Bank Soal
+                    </a>
+                    <a href="dashboardguru.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📡 Live Monitor
+                    </a>
+                    <span class="w-full flex items-center justify-center gap-1.5 bg-purple-600 text-white px-3 py-2 rounded-xl font-bold text-xs text-center shadow-xs cursor-default">
+                        📊 Cetak Laporan
+                    </span>
+                </div>
+            </nav>
         </header>
 
         <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
             <!-- PANEL FILTER & TOMBOL AKSI -->
             <div class="no-print bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-gray-200/80 mb-6">
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-3.5 sm:gap-4 items-end">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4 items-end">
                     <div>
                         <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1.5">1. Pilih Paket Soal</label>
-                        <select id="pilihPaketLaporan" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-800 outline-none focus:border-purple-600">
+                        <select id="pilihPaketLaporan" onchange="resetFilterSesiSaatGantiPaket()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-800 outline-none focus:border-purple-600">
                             <option value="">-- Memuat Paket --</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1.5">2. Filter Kelas (Opsional)</label>
-                        <select id="pilihKelasLaporan" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-800 outline-none focus:border-purple-600">
+                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1.5">2. Filter ID Sesi (Opsional)</label>
+                        <select id="pilihSesiLaporan" onchange="terapkanFilterSesiDanKelas()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-800 outline-none focus:border-purple-600">
+                            <option value="">Semua ID Sesi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1.5">3. Filter Kelas (Opsional)</label>
+                        <select id="pilihKelasLaporan" onchange="terapkanFilterSesiDanKelas()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-800 outline-none focus:border-purple-600">
                             <option value="">Semua Kelas</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1.5">3. Jenis Dokumen Cetak</label>
+                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1.5">4. Jenis Dokumen Cetak</label>
                         <select id="jenisDokumen" onchange="renderDokumenLaporan()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base md:text-xs font-bold text-gray-800 outline-none focus:border-purple-600">
                             <option value="REKAP_NILAI">📋 Rekapitulasi Nilai, Log Waktu & Predikat</option>
                             <option value="LEMBAR_SISWA">📄 Lembar Hasil & Pembahasan Siswa</option>
@@ -96,7 +102,7 @@
                             <option value="ANALISIS_SOAL">📈 Analisis Daya Serap Butir Soal</option>
                         </select>
                     </div>
-                    <div>
+                    <div class="sm:col-span-2 lg:col-span-1">
                         <button onclick="prosesHitungNilai()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-xs transition">
                             🔄 Proses Data
                         </button>
@@ -182,6 +188,7 @@
         const db = firebase.firestore();
 
         let semuaSiswaMaster = [];
+        let semuaLogPaketMentah = [];
         let hasilTerproses = [];
         let soalPaketAktif = [];
         let kunciPaketAktif = {};
@@ -244,6 +251,12 @@
             });
         }
 
+        function resetFilterSesiSaatGantiPaket() {
+            semuaLogPaketMentah = [];
+            const selSesi = document.getElementById('pilihSesiLaporan');
+            selSesi.innerHTML = '<option value="">Semua ID Sesi</option>';
+        }
+
         // =========================================================
         // UTILITAS KONVERSI TIMESTAMP FIRESTORE & DURASI UJIAN
         // =========================================================
@@ -268,6 +281,10 @@
             const dtk = diffSec % 60;
             if (jam > 0) return `${jam}j ${mnt}m ${dtk}d`;
             return `${mnt}m ${dtk}d`;
+        }
+
+        function normalisasiTeksIsian(str) {
+            return (str || '').toString().trim().replace(/\s+/g, ' ').toLowerCase();
         }
 
         function hitungSkorButir(soal, kunciRaw, jawabanSiswa) {
@@ -299,12 +316,52 @@
                 });
                 return cocok / pairs.length;
             }
+            else if (tipe === 'ISIAN_TABEL') {
+                if (typeof jawabanSiswa !== 'object' || jawabanSiswa === null) return 0;
+                let mapKunci = {};
+                try {
+                    mapKunci = (typeof kunciRaw === 'object' && kunciRaw !== null) ? kunciRaw : JSON.parse(kunciRaw || '{}');
+                } catch (e) { return 0; }
+                const entries = Object.entries(mapKunci);
+                if (entries.length === 0) return 0;
+
+                let cocok = 0;
+                entries.forEach(([kodeSel, kunciSel]) => {
+                    const jwbSiswaNorm = normalisasiTeksIsian(jawabanSiswa[kodeSel]);
+                    if (!jwbSiswaNorm) return;
+                    const opsiKunciValid = (kunciSel || '').toString().split('/').map(v => normalisasiTeksIsian(v)).filter(Boolean);
+                    if (opsiKunciValid.includes(jwbSiswaNorm)) {
+                        cocok++;
+                    }
+                });
+                return cocok / entries.length;
+            }
             return 0;
+        }
+
+        function formatRingkasanKunciLaporan(tipe, kunciRaw) {
+            if (tipe === 'ISIAN_TABEL') {
+                try {
+                    const obj = (typeof kunciRaw === 'object' && kunciRaw !== null) ? kunciRaw : JSON.parse(kunciRaw || '{}');
+                    return Object.entries(obj).map(([k, v]) => `${k}: ${v}`).join(', ') || '-';
+                } catch (e) { return '-'; }
+            }
+            return (kunciRaw || '-').toString();
+        }
+
+        function formatRingkasanJawabanLaporan(tipe, jwbRaw) {
+            if (jwbRaw === undefined || jwbRaw === null || jwbRaw === '') return '-';
+            if (typeof jwbRaw === 'object') {
+                if (tipe === 'ISIAN_TABEL') {
+                    return Object.entries(jwbRaw).map(([k, v]) => `${k}: ${v}`).join(', ') || '-';
+                }
+                return JSON.stringify(jwbRaw);
+            }
+            return jwbRaw.toString();
         }
 
         async function prosesHitungNilai() {
             const paket = document.getElementById('pilihPaketLaporan').value;
-            const kelasFilter = document.getElementById('pilihKelasLaporan').value;
             if (!paket) return Swal.fire('Oops', 'Pilih Paket Soal terlebih dahulu.', 'warning');
 
             Swal.fire({ title: 'Menghitung Nilai & Log Aktivitas...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -329,53 +386,89 @@
                     panelEssay.classList.add('hidden');
                 }
 
-                const mapPeserta = {};
+                // Simpan seluruh log sesi paket di memori agar pergantian Filter ID Sesi & Kelas = 0 Read Firestore
+                semuaLogPaketMentah = [];
+                const setSesi = new Set();
                 snapLog.forEach(doc => {
                     const d = { docId: doc.id, ...doc.data() };
-                    if (kelasFilter && d.kelas !== kelasFilter) return;
-                    mapPeserta[d.nis] = d;
+                    semuaLogPaketMentah.push(d);
+                    if (d.id_ujian) setSesi.add(d.id_ujian);
                 });
 
-                const listPeserta = Object.values(mapPeserta).sort((a, b) => (a.kelas || "").localeCompare(b.kelas || "") || (a.nama || "").localeCompare(b.nama || ""));
-
-                hasilTerproses = listPeserta.map(p => {
-                    let objJawaban = {};
-                    if (p.jawaban) {
-                        try { objJawaban = JSON.parse(p.jawaban); } catch(e) {}
-                    }
-                    let skorEssayMap = p.skor_essay || {};
-
-                    const tglMulai = parseFirestoreDate(p.waktu_mulai);
-                    const tglSelesai = parseFirestoreDate(p.waktu_selesai);
-                    const jamMulaiStr = formatJamWIB(tglMulai);
-                    const jamSelesaiStr = formatJamWIB(tglSelesai);
-                    const durasiStr = hitungDurasiTeks(tglMulai, tglSelesai);
-                    const pelanggaranCount = parseInt(p.pelanggaran) || 0;
-
-                    return {
-                        docId: p.docId,
-                        nis: p.nis,
-                        nama: p.nama,
-                        kelas: p.kelas || '-',
-                        id_ujian: p.id_ujian || '-',
-                        status: p.status || '-',
-                        jamMulai: jamMulaiStr,
-                        jamSelesai: jamSelesaiStr,
-                        durasi: durasiStr,
-                        pelanggaran: pelanggaranCount,
-                        jawabanObj: objJawaban,
-                        skorEssayMap: skorEssayMap,
-                        nilaiObjektif: 0,
-                        nilaiEssay: 0,
-                        nilai: 0
-                    };
+                const selSesi = document.getElementById('pilihSesiLaporan');
+                const sesiSebelumnya = selSesi.value;
+                selSesi.innerHTML = '<option value="">Semua ID Sesi</option>';
+                Array.from(setSesi).sort().forEach(s => {
+                    const safeS = escapeHtml(s);
+                    selSesi.innerHTML += `<option value="${safeS}">${safeS}</option>`;
                 });
+                if (sesiSebelumnya && setSesi.has(sesiSebelumnya)) {
+                    selSesi.value = sesiSebelumnya;
+                }
 
-                hitungUlangDenganBobot();
+                terapkanFilterSesiDanKelas();
                 Swal.close();
             } catch (err) {
                 Swal.fire('Error', err.message, 'error');
             }
+        }
+
+        function terapkanFilterSesiDanKelas() {
+            if (semuaLogPaketMentah.length === 0) {
+                hasilTerproses = [];
+                renderDokumenLaporan();
+                return;
+            }
+
+            const sesiFilter = document.getElementById('pilihSesiLaporan').value;
+            const kelasFilter = document.getElementById('pilihKelasLaporan').value;
+
+            const terfilter = semuaLogPaketMentah.filter(d => {
+                if (sesiFilter && (d.id_ujian || '') !== sesiFilter) return false;
+                if (kelasFilter && (d.kelas || '') !== kelasFilter) return false;
+                return true;
+            });
+
+            const listPeserta = terfilter.sort((a, b) =>
+                (a.id_ujian || "").localeCompare(b.id_ujian || "") ||
+                (a.kelas || "").localeCompare(b.kelas || "") ||
+                (a.nama || "").localeCompare(b.nama || "")
+            );
+
+            hasilTerproses = listPeserta.map(p => {
+                let objJawaban = {};
+                if (p.jawaban) {
+                    try { objJawaban = JSON.parse(p.jawaban); } catch(e) {}
+                }
+                let skorEssayMap = p.skor_essay || {};
+
+                const tglMulai = parseFirestoreDate(p.waktu_mulai);
+                const tglSelesai = parseFirestoreDate(p.waktu_selesai);
+                const jamMulaiStr = formatJamWIB(tglMulai);
+                const jamSelesaiStr = formatJamWIB(tglSelesai);
+                const durasiStr = hitungDurasiTeks(tglMulai, tglSelesai);
+                const pelanggaranCount = parseInt(p.pelanggaran) || 0;
+
+                return {
+                    docId: p.docId,
+                    nis: p.nis,
+                    nama: p.nama,
+                    kelas: p.kelas || '-',
+                    id_ujian: p.id_ujian || '-',
+                    status: p.status || '-',
+                    jamMulai: jamMulaiStr,
+                    jamSelesai: jamSelesaiStr,
+                    durasi: durasiStr,
+                    pelanggaran: pelanggaranCount,
+                    jawabanObj: objJawaban,
+                    skorEssayMap: skorEssayMap,
+                    nilaiObjektif: 0,
+                    nilaiEssay: 0,
+                    nilai: 0
+                };
+            });
+
+            hitungUlangDenganBobot();
         }
 
         function getPredikatNilai(nilai) {
@@ -430,7 +523,7 @@
             let html = '';
             hasilTerproses.forEach((h, pIdx) => {
                 html += `<div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
-                    <p class="font-black text-xs text-blue-900 mb-2">${pIdx + 1}. ${escapeHtml(h.nama)} (${escapeHtml(h.kelas)} • ${escapeHtml(h.nis)})</p>
+                    <p class="font-black text-xs text-blue-900 mb-2">${pIdx + 1}. ${escapeHtml(h.nama)} (${escapeHtml(h.kelas)} • ${escapeHtml(h.nis)} • Sesi: ${escapeHtml(h.id_ujian)})</p>
                     <div class="space-y-3">`;
                 soalEssay.forEach((se, sIdx) => {
                     const jwbTeks = escapeHtml(h.jawabanObj[se.id_soal] || '(Tidak dijawab)');
@@ -444,7 +537,7 @@
                         <div class="mt-2 p-2.5 bg-blue-50/50 rounded-lg text-xs text-gray-800 whitespace-pre-wrap">${jwbTeks}</div>
                         <div class="mt-2 flex items-center justify-end gap-2">
                             <label class="text-xs font-bold text-gray-600">Skor (0-100):</label>
-                            <input type="number" min="0" max="100" value="${skorAwal}" data-nis="${escapeHtml(h.nis)}" data-soal="${escapeHtml(se.id_soal)}" class="input-skor-essay w-20 border-2 border-amber-300 rounded-lg px-2 py-1 text-base md:text-xs font-black text-center">
+                            <input type="number" min="0" max="100" value="${skorAwal}" data-docid="${escapeHtml(h.docId)}" data-soal="${escapeHtml(se.id_soal)}" class="input-skor-essay w-20 border-2 border-amber-300 rounded-lg px-2 py-1 text-base md:text-xs font-black text-center">
                         </div>
                     </div>`;
                 });
@@ -462,11 +555,16 @@
         async function simpanSkorEssayKeFirestore() {
             const inputs = document.querySelectorAll('.input-skor-essay');
             inputs.forEach(inp => {
-                const nis = inp.getAttribute('data-nis');
+                const docId = inp.getAttribute('data-docid');
                 const idSoal = inp.getAttribute('data-soal');
                 const val = Math.max(0, Math.min(100, parseFloat(inp.value) || 0));
-                const peserta = hasilTerproses.find(x => x.nis === nis);
+                const peserta = hasilTerproses.find(x => x.docId === docId);
                 if (peserta) peserta.skorEssayMap[idSoal] = val;
+                const rawItem = semuaLogPaketMentah.find(x => x.docId === docId);
+                if (rawItem) {
+                    if (!rawItem.skor_essay) rawItem.skor_essay = {};
+                    rawItem.skor_essay[idSoal] = val;
+                }
             });
 
             Swal.fire({ title: 'Menyimpan Skor Essay...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -487,6 +585,7 @@
 
         function getKopSuratHtml(judulDokumen) {
             const paket = escapeHtml(document.getElementById('pilihPaketLaporan').value);
+            const sesi = escapeHtml(document.getElementById('pilihSesiLaporan').value || "Semua ID Sesi");
             const kelas = escapeHtml(document.getElementById('pilihKelasLaporan').value || "Semua Kelas");
             return `
             <div class="flex items-center gap-4 border-b-4 border-double border-gray-800 pb-4 mb-5">
@@ -498,7 +597,7 @@
                 </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs font-semibold text-gray-700 mb-4 bg-gray-50 p-3 rounded-xl border">
-                <div>Paket Soal: <span class="font-black text-gray-900">${paket}</span></div>
+                <div>Paket Soal: <span class="font-black text-gray-900">${paket}</span> • Sesi: <span class="font-black text-purple-900">${sesi}</span></div>
                 <div>Kelas: <span class="font-black text-gray-900">${kelas}</span></div>
                 <div>Jumlah Peserta: <span class="font-black text-gray-900">${hasilTerproses.length} Siswa</span></div>
                 <div>Tanggal Cetak: <span class="font-black text-gray-900">${new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })}</span></div>
@@ -510,7 +609,7 @@
             const area = document.getElementById('areaKertasLaporan');
 
             if (hasilTerproses.length === 0) {
-                area.innerHTML = `<div class="text-center py-16 text-gray-400 text-xs">Tidak ada data peserta pada paket/kelas ini.</div>`;
+                area.innerHTML = `<div class="text-center py-16 text-gray-400 text-xs">Tidak ada data peserta pada paket/sesi/kelas ini.</div>`;
                 return;
             }
 
@@ -524,6 +623,7 @@
                     rows += `
                     <tr class="border-b">
                         <td class="p-2 border text-center">${i + 1}</td>
+                        <td class="p-2 border font-mono text-[11px] text-center">${escapeHtml(h.id_ujian)}</td>
                         <td class="p-2 border font-mono">${escapeHtml(h.nis)}</td>
                         <td class="p-2 border font-bold">${escapeHtml(h.nama)}</td>
                         <td class="p-2 border">${escapeHtml(h.kelas)}</td>
@@ -537,10 +637,11 @@
                     </tr>`;
                 });
                 area.innerHTML = getKopSuratHtml("REKAPITULASI NILAI & LOG AKTIVITAS ASESMEN") + `
-                <table class="w-full min-w-[780px] border-collapse border text-xs">
+                <table class="w-full min-w-[840px] border-collapse border text-xs">
                     <thead>
                         <tr class="bg-gray-100 font-bold">
                             <th class="p-2 border w-9">No</th>
+                            <th class="p-2 border w-24">ID Sesi</th>
                             <th class="p-2 border w-24">NIS</th>
                             <th class="p-2 border">Nama Peserta</th>
                             <th class="p-2 border w-24">Kelas</th>
@@ -561,18 +662,20 @@
                 hasilTerproses.forEach((h, idx) => {
                     let detailButir = '';
                     soalPaketAktif.forEach((s, no) => {
+                        const tipe = (s.tipe || 'PG').toUpperCase();
                         const jwbRaw = h.jawabanObj[s.id_soal];
-                        const jwbStr = escapeHtml((typeof jwbRaw === 'object' && jwbRaw !== null) ? JSON.stringify(jwbRaw) : (jwbRaw || '-'));
-                        const kunciStr = escapeHtml(kunciPaketAktif[s.id_soal] || '-');
+                        const jwbStr = escapeHtml(formatRingkasanJawabanLaporan(tipe, jwbRaw));
+                        const kunciStr = escapeHtml(formatRingkasanKunciLaporan(tipe, kunciPaketAktif[s.id_soal]));
                         const cuplikanSoal = escapeHtml((s.pertanyaan || '').replace(/<[^>]*>?/gm, '').substring(0, 65));
-                        const skorButir = (s.tipe || '').toUpperCase() === 'ESSAY' 
+                        const skorNum = hitungSkorButir(s, kunciPaketAktif[s.id_soal], jwbRaw);
+                        const skorButir = tipe === 'ESSAY' 
                             ? `${h.skorEssayMap[s.id_soal] || 0}/100`
-                            : (hitungSkorButir(s, kunciPaketAktif[s.id_soal], jwbRaw) === 1 ? '✅ Benar' : hitungSkorButir(s, kunciPaketAktif[s.id_soal], jwbRaw) > 0 ? '🟡 Sebagian' : '❌ Salah');
+                            : (skorNum === 1 ? '✅ Benar' : skorNum > 0 ? '🟡 Sebagian' : '❌ Salah');
 
                         detailButir += `
                         <tr class="border-b">
                             <td class="p-1.5 border text-center font-bold">${no + 1}</td>
-                            <td class="p-1.5 border">${cuplikanSoal}...</td>
+                            <td class="p-1.5 border">${cuplikanSoal || '(Tabel Isian)'}...</td>
                             <td class="p-1.5 border text-center font-mono">${jwbStr}</td>
                             <td class="p-1.5 border text-center font-mono">${kunciStr}</td>
                             <td class="p-1.5 border text-center font-bold">${skorButir}</td>
@@ -585,7 +688,7 @@
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-purple-50 border border-purple-200 p-3.5 rounded-xl mb-4 text-xs">
                             <div class="space-y-0.5">
                                 <p>Nama Siswa: <b class="text-sm text-gray-900">${escapeHtml(h.nama)}</b></p>
-                                <p>NIS / Kelas: <b>${escapeHtml(h.nis)} / ${escapeHtml(h.kelas)}</b></p>
+                                <p>NIS / Kelas: <b>${escapeHtml(h.nis)} / ${escapeHtml(h.kelas)}</b> • ID Sesi: <b>${escapeHtml(h.id_ujian)}</b></p>
                                 <p class="text-[11px] text-gray-600">Log Aktivitas: Mulai <b>${escapeHtml(h.jamMulai)}</b> • Selesai <b>${escapeHtml(h.jamSelesai)}</b> (${escapeHtml(h.durasi)}) • Pelanggaran: <b>${h.pelanggaran}x</b></p>
                             </div>
                             <div class="sm:text-right">
@@ -594,7 +697,7 @@
                             </div>
                         </div>
                         <table class="w-full min-w-[540px] border-collapse border text-[11px]">
-                            <thead><tr class="bg-gray-100 font-bold"><th class="p-1.5 border w-10">No</th><th class="p-1.5 border">Cuplikan Pertanyaan</th><th class="p-1.5 border w-24">Jawaban</th><th class="p-1.5 border w-24">Kunci</th><th class="p-1.5 border w-24">Hasil</th></tr></thead>
+                            <thead><tr class="bg-gray-100 font-bold"><th class="p-1.5 border w-10">No</th><th class="p-1.5 border">Cuplikan Pertanyaan</th><th class="p-1.5 border w-28">Jawaban</th><th class="p-1.5 border w-28">Kunci</th><th class="p-1.5 border w-24">Hasil</th></tr></thead>
                             <tbody>${detailButir}</tbody>
                         </table>
                     </div>`;
@@ -623,6 +726,7 @@
             }
             else if (jenis === 'BERITA_ACARA') {
                 const tgl = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                const sesiFilter = document.getElementById('pilihSesiLaporan').value;
                 const kelasFilter = document.getElementById('pilihKelasLaporan').value;
                 const siswaTarget = kelasFilter ? semuaSiswaMaster.filter(s => s.kelas === kelasFilter) : semuaSiswaMaster;
                 const nisHadir = new Set(hasilTerproses.map(h => h.nis));
@@ -634,6 +738,7 @@
                     <p>Pada hari ini <b>${tgl}</b>, telah diselenggarakan kegiatan Asesmen Berbasis Komputer di <b>SMP QLP Rabbani Bandung</b> dengan rincian sebagai berikut:</p>
                     <table class="w-full max-w-lg border-collapse border text-xs">
                         <tr><td class="p-2 border bg-gray-50 font-bold w-48">Kode Paket Soal</td><td class="p-2 border font-black">${escapeHtml(document.getElementById('pilihPaketLaporan').value)}</td></tr>
+                        <tr><td class="p-2 border bg-gray-50 font-bold">ID Sesi Ujian</td><td class="p-2 border font-bold">${escapeHtml(sesiFilter || 'Semua ID Sesi')}</td></tr>
                         <tr><td class="p-2 border bg-gray-50 font-bold">Kelompok Kelas</td><td class="p-2 border">${escapeHtml(kelasFilter || 'Semua Kelas')}</td></tr>
                         <tr><td class="p-2 border bg-gray-50 font-bold">Jumlah Peserta Terdaftar</td><td class="p-2 border">${siswaTarget.length} Orang</td></tr>
                         <tr><td class="p-2 border bg-gray-50 font-bold">Jumlah Peserta Hadir</td><td class="p-2 border font-bold text-emerald-700">${hasilTerproses.length} Orang</td></tr>
@@ -701,10 +806,11 @@
             }
 
             const paket = document.getElementById('pilihPaketLaporan').value;
+            const sesi = document.getElementById('pilihSesiLaporan').value;
+            const labelFileSesi = sesi ? `_${sesi}` : '';
             const jenis = document.getElementById('jenisDokumen').value;
             const cloneArea = document.getElementById('areaKertasLaporan').cloneNode(true);
 
-            // Konversi logo sekolah ke Base64 agar gambar ikut tertanam utuh di file Word
             const imgs = cloneArea.querySelectorAll('img');
             for (let img of imgs) {
                 const b64 = await ubahGambarKeBase64(img);
@@ -715,7 +821,6 @@
                 }
             }
 
-            // Konversi pemisah halaman untuk Microsoft Word
             cloneArea.querySelectorAll('.page-break').forEach(el => {
                 const brk = document.createElement('br');
                 brk.setAttribute('clear', 'all');
@@ -768,7 +873,7 @@
             const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = `Laporan_${jenis}_${paket}_${new Date().toISOString().slice(0, 10)}.doc`;
+            link.download = `Laporan_${jenis}_${paket}${labelFileSesi}_${new Date().toISOString().slice(0, 10)}.doc`;
             link.click();
         }
 
@@ -780,16 +885,17 @@
                 return Swal.fire('Oops', 'Klik "Proses Data" terlebih dahulu sebelum mengunduh file Excel.', 'warning');
             }
             const paket = document.getElementById('pilihPaketLaporan').value;
+            const sesi = document.getElementById('pilihSesiLaporan').value;
+            const labelFileSesi = sesi ? `_${sesi}` : '';
 
             const wb = XLSX.utils.book_new();
 
-            // SHEET 1: REKAP NILAI & LOG AKTIVITAS
             const rowsRekap = hasilTerproses.map((h, idx) => ({
                 "No": idx + 1,
+                "ID Sesi": h.id_ujian,
                 "NIS": h.nis,
                 "Nama Siswa": h.nama,
                 "Kelas": h.kelas,
-                "ID Sesi": h.id_ujian,
                 "Status": h.status,
                 "Waktu Mulai": h.jamMulai,
                 "Waktu Selesai": h.jamSelesai,
@@ -802,13 +908,12 @@
             }));
             const wsRekap = XLSX.utils.json_to_sheet(rowsRekap);
             wsRekap['!cols'] = [
-                { wch: 5 }, { wch: 14 }, { wch: 28 }, { wch: 14 }, { wch: 14 },
+                { wch: 5 }, { wch: 14 }, { wch: 14 }, { wch: 28 }, { wch: 14 },
                 { wch: 12 }, { wch: 13 }, { wch: 13 }, { wch: 12 }, { wch: 13 },
                 { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 20 }
             ];
             XLSX.utils.book_append_sheet(wb, wsRekap, "Rekap_Nilai_&_Log");
 
-            // SHEET 2: ANALISIS DAYA SERAP BUTIR SOAL
             const jmlPeserta = hasilTerproses.length || 1;
             const rowsAnalisis = statistikButirSoal.map(st => {
                 const persen = Math.round((st.totalSkor / jmlPeserta) * 100);
@@ -825,10 +930,10 @@
             wsAnalisis['!cols'] = [{ wch: 10 }, { wch: 15 }, { wch: 18 }, { wch: 16 }, { wch: 26 }];
             XLSX.utils.book_append_sheet(wb, wsAnalisis, "Analisis_Butir_Soal");
 
-            // SHEET 3: RINCIAN JAWABAN MENTAH SISWA
             const rowsJawaban = hasilTerproses.map((h, idx) => {
                 let objRow = {
                     "No": idx + 1,
+                    "ID Sesi": h.id_ujian,
                     "NIS": h.nis,
                     "Nama Siswa": h.nama,
                     "Kelas": h.kelas,
@@ -845,7 +950,7 @@
             const wsJawaban = XLSX.utils.json_to_sheet(rowsJawaban);
             XLSX.utils.book_append_sheet(wb, wsJawaban, "Rincian_Jawaban");
 
-            XLSX.writeFile(wb, `Laporan_Lengkap_${paket}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            XLSX.writeFile(wb, `Laporan_Lengkap_${paket}${labelFileSesi}_${new Date().toISOString().slice(0, 10)}.xlsx`);
         }
     </script>
 </body>
