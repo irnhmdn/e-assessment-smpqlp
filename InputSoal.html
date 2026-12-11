@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -42,6 +42,8 @@
         #editorPertanyaan table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.85rem; }
         #editorPertanyaan th, #editorPertanyaan td { border: 1px solid #cbd5e1; padding: 6px 8px; }
         #editorPertanyaan th { background-color: #f1f5f9; font-weight: bold; }
+        #editorPertanyaan img { max-height: 240px; border-radius: 0.75rem; border: 1px solid #cbd5e1; margin-top: 6px; margin-bottom: 6px; }
+        .blok-media-aktif { outline: 2px solid #2563eb; outline-offset: 2px; border-radius: 0.5rem; }
     </style>
 </head>
 <body class="bg-slate-100 min-h-screen pb-12 antialiased">
@@ -151,12 +153,13 @@
                             <option value="PG_KOMPLEKS">Pilihan Ganda Kompleks (Lebih dari 1 Benar)</option>
                             <option value="B_S">Benar / Salah (Tunggal / True-False)</option>
                             <option value="TABEL_B_S">Benar / Salah Majemuk (Tabel AKM / True-False)</option>
+                            <option value="ISIAN_TABEL">Isian Singkat dalam Tabel (Melengkapi Sel Tabel)</option>
                             <option value="MENJODOHKAN">Menjodohkan (Pasangan AKM)</option>
                             <option value="ESSAY">Uraian / Essay</option>
                         </select>
                     </div>
 
-                    <!-- BILAH ALAT FORMAT VISUAL (WYSIWYG) & SIMBOL KATEX -->
+                    <!-- BILAH ALAT FORMAT VISUAL (WYSIWYG), SISIP TABEL/GAMBAR & SIMBOL KATEX -->
                     <div class="mb-2 bg-slate-100 p-2.5 rounded-2xl border border-slate-200 space-y-2">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="text-[10px] font-extrabold text-slate-500 uppercase px-1">Format:</span>
@@ -165,10 +168,29 @@
                             <button type="button" onmousedown="event.preventDefault(); formatVisual('underline')" class="bg-white hover:bg-indigo-50 text-xs underline font-bold px-2.5 py-1 rounded-lg border shadow-2xs" title="Garis bawahi teks (Ctrl+U)">U</button>
                             
                             <button type="button" onclick="salinWacanaSebelumnya()" id="btnSalinWacana" class="bg-amber-100 text-amber-900 hover:bg-amber-200 border border-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg shadow-2xs transition" title="Salin teks/tabel/gambar wacana dari soal sebelumnya">
-                                📌 Salin Wacana Sebelumnya
+                                📌 Salin Wacana
                             </button>
 
-                            <button type="button" onclick="bukaModalTabelVisual()" class="bg-[#1e3a8a] text-white hover:bg-blue-900 text-xs font-bold px-3 py-1 rounded-lg shadow-2xs sm:ml-auto">📊 Sisipkan Tabel</button>
+                            <div class="flex items-center gap-1.5 sm:ml-auto">
+                                <button type="button" onclick="bukaModalTabelVisual()" class="bg-[#1e3a8a] text-white hover:bg-blue-900 text-xs font-bold px-2.5 py-1 rounded-lg shadow-2xs" title="Sisipkan tabel wacana pengantar ke dalam teks soal">📊 + Tabel Wacana</button>
+                                <label class="cursor-pointer bg-blue-600 text-white hover:bg-blue-700 text-xs font-bold px-2.5 py-1 rounded-lg shadow-2xs flex items-center gap-1" title="Sisipkan gambar tepat di posisi kursor dalam soal">
+                                    <span>🖼️ + Gambar</span>
+                                    <input type="file" accept="image/*" onchange="sisipkanGambarKeKursor(this)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- BAR KONTROL POSISI BLOK (TABEL / GAMBAR DI DALAM EDITOR) -->
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-200/80 bg-white/80 px-2.5 py-1.5 rounded-xl">
+                            <span class="text-[10px] font-bold text-slate-600" id="lblStatusBlokAktif">📍 Klik tabel atau gambar di kotak soal untuk atur posisinya:</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onmousedown="event.preventDefault(); geserBlokMediaEditor(-1)" class="bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-300 text-[11px] font-bold px-2 py-0.5 rounded-md transition" title="Pindahkan blok ke atas paragraf">↑ Naik</button>
+                                <button type="button" onmousedown="event.preventDefault(); geserBlokMediaEditor(1)" class="bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-300 text-[11px] font-bold px-2 py-0.5 rounded-md transition" title="Pindahkan blok ke bawah paragraf">↓ Turun</button>
+                                <button type="button" onmousedown="event.preventDefault(); aturRataBlokMedia('left')" class="bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-md transition" title="Rata Kiri">Kiri</button>
+                                <button type="button" onmousedown="event.preventDefault(); aturRataBlokMedia('center')" class="bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-md transition" title="Rata Tengah">Tengah</button>
+                                <button type="button" onmousedown="event.preventDefault(); aturRataBlokMedia('right')" class="bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-md transition" title="Rata Kanan">Kanan</button>
+                                <button type="button" onmousedown="event.preventDefault(); hapusBlokMediaTerpilih()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[10px] font-bold px-2 py-0.5 rounded-md transition" title="Hapus tabel/gambar yang dipilih">🗑️</button>
+                            </div>
                         </div>
                         
                         <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200/80">
@@ -198,10 +220,10 @@
                         </div>
                     </div>
 
-                    <!-- KOTAK EDITOR VISUAL WYSIWYG (TANPA KODE **TEKS**) -->
+                    <!-- KOTAK EDITOR VISUAL WYSIWYG -->
                     <div class="mb-4">
-                        <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Teks Pertanyaan / Stimulus (Langsung ketik tanpa nomor soal)</label>
-                        <div id="editorPertanyaan" contenteditable="true" oninput="updateLivePreview()" onpaste="handlePasteVisual(event)" data-placeholder="Ketik wacana atau pertanyaan langsung di sini... Format Bold/Italic/Underline langsung tampil nyata tanpa kode." class="w-full min-h-[120px] max-h-[320px] overflow-y-auto bg-white border-2 border-gray-300 rounded-xl p-3.5 text-base md:text-sm text-gray-800 outline-none focus:border-[#1e3a8a] leading-relaxed"></div>
+                        <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Teks Pertanyaan / Stimulus (Letakkan kursor di mana saja untuk menyisipkan tabel wacana atau gambar)</label>
+                        <div id="editorPertanyaan" contenteditable="true" onclick="pilihBlokMediaDiEditor(event)" onkeyup="simpanKursorTerakhir()" onmouseup="simpanKursorTerakhir()" oninput="updateLivePreview()" onpaste="handlePasteVisual(event)" data-placeholder="Ketik wacana, sisipkan gambar/tabel di mana saja, lalu ketik pertanyaan di sini..." class="w-full min-h-[140px] max-h-[380px] overflow-y-auto bg-white border-2 border-gray-300 rounded-xl p-3.5 text-base md:text-sm text-gray-800 outline-none focus:border-[#1e3a8a] leading-relaxed"></div>
                     </div>
 
                     <!-- Terjemahan (Opsional) -->
@@ -210,13 +232,22 @@
                         <input type="text" id="teksTerjemahan" oninput="updateLivePreview()" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 md:py-2 text-base md:text-xs outline-none focus:border-[#1e3a8a]" placeholder="Isi arti kalimat jika ingin menyediakan tombol terjemahan bagi siswa...">
                     </div>
 
-                    <!-- Upload Gambar Soal -->
-                    <div class="mb-5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                        <label class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1.5">Gambar Pendukung Soal (Opsional)</label>
+                    <!-- Upload Gambar Utama & Pengaturan Posisi Cepat -->
+                    <div class="mb-5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider">Gambar Utama / Lampiran URL (Opsional)</label>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-bold text-gray-500">Posisi Gambar Utama:</span>
+                                <select id="posisiGambarUtama" onchange="updateLivePreview()" class="bg-white border border-gray-300 rounded-lg px-2 py-1 text-[11px] font-bold text-indigo-900 outline-none focus:border-[#1e3a8a]">
+                                    <option value="bawah">Di Bawah Teks (Default)</option>
+                                    <option value="atas">Di Atas Teks Soal</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <input type="text" id="urlGambar" oninput="updateLivePreview()" class="flex-1 bg-white border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs text-gray-600 outline-none" placeholder="URL gambar otomatis terisi setelah upload...">
-                            <label class="cursor-pointer bg-blue-700 hover:bg-blue-800 text-white px-4 py-2.5 sm:py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition shrink-0">
-                                <span>🖼️ Upload Gambar</span>
+                            <label class="cursor-pointer bg-slate-700 hover:bg-slate-800 text-white px-4 py-2.5 sm:py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition shrink-0">
+                                <span>🖼️ Upload Gambar Utama</span>
                                 <input type="file" id="fileGambar" accept="image/*" onchange="uploadKeCloudinary(this)" class="hidden">
                             </label>
                         </div>
@@ -270,7 +301,7 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- MODAL FULL PREVIEW LEMBAR UJIAN (SEBELUM PUBLISH) -->
+    <!-- MODAL FULL PREVIEW LEMBAR UJIAN (SEBELUM PUBLISH)         -->
     <!-- ========================================================= -->
     <div id="modalFullPreview" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-2.5 sm:p-6">
         <div class="bg-[#f3f5f8] w-full max-w-4xl h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/20">
@@ -313,6 +344,7 @@
 
         const CLOUDINARY_CLOUD_NAME = "bzkdh6h1"; 
         const CLOUDINARY_UPLOAD_PRESET = "Hamdan-aset";
+        const DAFTAR_OPSI_HURUF = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
         let daftarSoalPaket = [];
         let kunciPaket = {};
@@ -321,6 +353,9 @@
         let bufferImportSoal = [];
         let bufferImportKunci = {};
         let modePreviewHanyaLihat = false;
+
+        let savedRangeEditor = null;
+        let blokMediaTerpilih = null;
 
         function escapeHtml(str) {
             return (str || '').toString()
@@ -475,19 +510,156 @@
         }
 
         // =========================================================
+        // KONTROL POSISI KURSOR, GAMBAR INLINE & GESER BLOK EDITOR
+        // =========================================================
+        function simpanKursorTerakhir() {
+            const sel = window.getSelection();
+            const editor = document.getElementById('editorPertanyaan');
+            if (sel && sel.rangeCount > 0) {
+                const range = sel.getRangeAt(0);
+                if (editor.contains(range.commonAncestorContainer)) {
+                    savedRangeEditor = range.cloneRange();
+                }
+            }
+        }
+
+        function pulihkanKursorEditor() {
+            const editor = document.getElementById('editorPertanyaan');
+            editor.focus();
+            if (savedRangeEditor) {
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(savedRangeEditor);
+            }
+        }
+
+        function pilihBlokMediaDiEditor(e) {
+            simpanKursorTerakhir();
+            const editor = document.getElementById('editorPertanyaan');
+            editor.querySelectorAll('.blok-media-aktif').forEach(el => el.classList.remove('blok-media-aktif'));
+
+            const targetTable = e.target.closest('table');
+            const targetImg = e.target.tagName === 'IMG' ? e.target : null;
+
+            if (targetTable && editor.contains(targetTable)) {
+                blokMediaTerpilih = targetTable;
+                targetTable.classList.add('blok-media-aktif');
+                document.getElementById('lblStatusBlokAktif').innerHTML = `<span class="text-blue-700 font-black">✅ Tabel Terpilih</span> — Gunakan tombol di kanan untuk geser/ratakan:`;
+            } else if (targetImg && editor.contains(targetImg)) {
+                blokMediaTerpilih = targetImg;
+                targetImg.classList.add('blok-media-aktif');
+                document.getElementById('lblStatusBlokAktif').innerHTML = `<span class="text-blue-700 font-black">✅ Gambar Terpilih</span> — Gunakan tombol di kanan untuk geser/ratakan:`;
+            } else {
+                blokMediaTerpilih = null;
+                document.getElementById('lblStatusBlokAktif').innerText = `📍 Klik tabel atau gambar di kotak soal untuk atur posisinya:`;
+            }
+        }
+
+        function getTopLevelBlockInEditor(el) {
+            const editor = document.getElementById('editorPertanyaan');
+            let curr = el;
+            while (curr && curr.parentElement !== editor) {
+                curr = curr.parentElement;
+            }
+            return curr;
+        }
+
+        function geserBlokMediaEditor(arah) {
+            const editor = document.getElementById('editorPertanyaan');
+            if (!blokMediaTerpilih || !editor.contains(blokMediaTerpilih)) {
+                return Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Klik tabel atau gambar di dalam kotak soal terlebih dahulu.', showConfirmButton: false, timer: 2000 });
+            }
+
+            let blokUtama = getTopLevelBlockInEditor(blokMediaTerpilih);
+            if (!blokUtama) return;
+
+            if (blokMediaTerpilih.tagName === 'IMG' && blokUtama !== blokMediaTerpilih && blokUtama.textContent.trim() !== '') {
+                const wrapperBaru = document.createElement('div');
+                wrapperBaru.className = 'my-2 text-center';
+                wrapperBaru.appendChild(blokMediaTerpilih);
+                blokUtama.after(wrapperBaru);
+                blokUtama = wrapperBaru;
+            }
+
+            if (arah === -1 && blokUtama.previousElementSibling) {
+                editor.insertBefore(blokUtama, blokUtama.previousElementSibling);
+            } else if (arah === 1 && blokUtama.nextElementSibling) {
+                editor.insertBefore(blokUtama.nextElementSibling, blokUtama);
+            }
+            updateLivePreview();
+        }
+
+        function aturRataBlokMedia(align) {
+            const editor = document.getElementById('editorPertanyaan');
+            if (!blokMediaTerpilih || !editor.contains(blokMediaTerpilih)) {
+                return Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Klik tabel atau gambar di dalam kotak soal terlebih dahulu.', showConfirmButton: false, timer: 2000 });
+            }
+
+            if (blokMediaTerpilih.tagName === 'IMG') {
+                let blokUtama = getTopLevelBlockInEditor(blokMediaTerpilih);
+                if (blokUtama === blokMediaTerpilih || blokUtama.textContent.trim() !== '') {
+                    const wrapper = document.createElement('div');
+                    blokMediaTerpilih.parentNode.insertBefore(wrapper, blokMediaTerpilih);
+                    wrapper.appendChild(blokMediaTerpilih);
+                    blokUtama = wrapper;
+                }
+                blokUtama.style.textAlign = align;
+                blokMediaTerpilih.style.display = 'inline-block';
+                blokMediaTerpilih.style.marginLeft = align === 'center' ? 'auto' : (align === 'right' ? 'auto' : '0');
+                blokMediaTerpilih.style.marginRight = align === 'center' ? 'auto' : (align === 'left' ? 'auto' : '0');
+            } else if (blokMediaTerpilih.tagName === 'TABLE') {
+                blokMediaTerpilih.style.width = align === 'center' ? '100%' : '85%';
+                blokMediaTerpilih.style.marginLeft = align === 'left' ? '0' : 'auto';
+                blokMediaTerpilih.style.marginRight = align === 'right' ? '0' : 'auto';
+            }
+            updateLivePreview();
+        }
+
+        function hapusBlokMediaTerpilih() {
+            const editor = document.getElementById('editorPertanyaan');
+            if (!blokMediaTerpilih || !editor.contains(blokMediaTerpilih)) {
+                return Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Klik tabel atau gambar yang ingin dihapus.', showConfirmButton: false, timer: 1800 });
+            }
+            const blokUtama = getTopLevelBlockInEditor(blokMediaTerpilih);
+            if (blokUtama && blokUtama !== blokMediaTerpilih && blokUtama.textContent.trim() === '') {
+                blokUtama.remove();
+            } else {
+                blokMediaTerpilih.remove();
+            }
+            blokMediaTerpilih = null;
+            document.getElementById('lblStatusBlokAktif').innerText = `📍 Klik tabel atau gambar di kotak soal untuk atur posisinya:`;
+            updateLivePreview();
+        }
+
+        async function sisipkanGambarKeKursor(input) {
+            if (!input.files || !input.files[0]) return;
+            Swal.fire({ title: 'Mengunggah & Menyisipkan Gambar...', text: 'Mohon tunggu sebentar', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const url = await uploadBlobKeCloudinary(input.files[0]);
+                const htmlGambar = `<div style="text-align:center;" class="my-2"><img src="${escapeHtml(url)}" class="max-h-64 rounded-2xl border shadow-xs inline-block"></div><div><br></div>`;
+                sisipkanSimbolVisual(htmlGambar);
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Gambar disisipkan ke posisi kursor!', timer: 1600, showConfirmButton: false });
+            } catch (err) {
+                Swal.fire('Gagal Upload', err.message || 'Periksa koneksi internet Anda.', 'error');
+            }
+            input.value = '';
+        }
+
+        // =========================================================
         // KONTROL EDITOR VISUAL WYSIWYG (B / I / U / TABEL / PASTE)
         // =========================================================
         function formatVisual(perintah) {
             const editor = document.getElementById('editorPertanyaan');
             editor.focus();
             document.execCommand(perintah, false, null);
+            simpanKursorTerakhir();
             updateLivePreview();
         }
 
         function sisipkanSimbolVisual(kode) {
-            const editor = document.getElementById('editorPertanyaan');
-            editor.focus();
-            document.execCommand('insertHTML', false, kode + ' ');
+            pulihkanKursorEditor();
+            document.execCommand('insertHTML', false, kode);
+            simpanKursorTerakhir();
             updateLivePreview();
         }
 
@@ -497,12 +669,16 @@
             const lines = text.split(/\r?\n/);
             const html = lines.map(l => l.trim() === '' ? '<div><br></div>' : `<div>${escapeHtml(l)}</div>`).join('');
             document.execCommand('insertHTML', false, html);
+            simpanKursorTerakhir();
             updateLivePreview();
         }
 
         function ambilIsiEditorPertanyaan() {
             const editor = document.getElementById('editorPertanyaan');
-            let html = sanitasiHtmlAman(editor.innerHTML.trim());
+            const clone = editor.cloneNode(true);
+            clone.querySelectorAll('.blok-media-aktif').forEach(el => el.classList.remove('blok-media-aktif'));
+
+            let html = sanitasiHtmlAman(clone.innerHTML.trim());
             if (html === '<br>' || html === '<div><br></div>' || html === '<p><br></p>') return '';
             html = html
                 .replace(/<strong(\s[^>]*)?>/gi, '<b>').replace(/<\/strong>/gi, '</b>')
@@ -510,26 +686,51 @@
             return html;
         }
 
+        // Salin Wacana Kontekstual:
+        // Jika edit soal nomor N (misal #9 / index 8), ambil wacana dari soal nomor N-1 (#8 / index 7).
+        // Jika buat soal baru, ambil wacana dari soal terakhir di daftar.
         function salinWacanaSebelumnya() {
             if (daftarSoalPaket.length === 0) {
-                return Swal.fire('Belum Ada Soal', 'Simpan soal pertama yang berisi wacana terlebih dahulu, lalu gunakan tombol ini pada soal ke-2 dan seterusnya.', 'info');
+                return Swal.fire('Belum Ada Soal', 'Simpan soal pertama yang berisi wacana terlebih dahulu.', 'info');
             }
-            const soalPrev = daftarSoalPaket[daftarSoalPaket.length - 1];
+            if (indexEditAktif === 0) {
+                return Swal.fire('Soal Pertama', 'Soal nomor 1 tidak memiliki soal sebelumnya untuk disalin.', 'info');
+            }
+
+            const targetIdx = indexEditAktif > 0 ? (indexEditAktif - 1) : (daftarSoalPaket.length - 1);
+            const soalPrev = daftarSoalPaket[targetIdx];
+            const nomorSumber = targetIdx + 1;
             const editor = document.getElementById('editorPertanyaan');
-            
-            const kotakWacana = `<div class="bg-slate-50 border-l-4 border-blue-600 p-3.5 rounded-r-xl mb-3">${sanitasiHtmlAman(soalPrev.pertanyaan)}</div><div><b>Pertanyaan: </b></div>`;
-            editor.innerHTML = kotakWacana;
+
+            const temp = document.createElement('div');
+            temp.innerHTML = sanitasiHtmlAman(soalPrev.pertanyaan);
+            const wacanaSudahAda = temp.querySelector('div.border-l-4.border-blue-600');
+
+            const isiWacana = wacanaSudahAda
+                ? wacanaSudahAda.outerHTML
+                : `<div class="bg-slate-50 border-l-4 border-blue-600 p-3.5 rounded-r-xl mb-3">${temp.innerHTML}</div>`;
+
+            editor.innerHTML = isiWacana + editor.innerHTML;
 
             if (soalPrev.url_gambar && !document.getElementById('urlGambar').value) {
                 document.getElementById('urlGambar').value = soalPrev.url_gambar;
+                document.getElementById('posisiGambarUtama').value = soalPrev.posisi_gambar || 'bawah';
             }
             updateLivePreview();
-            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Wacana disalin! Silakan sesuaikan pertanyaannya.', showConfirmButton: false, timer: 2000 });
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: `Wacana dari Soal #${nomorSumber} berhasil disalin!`,
+                showConfirmButton: false,
+                timer: 2000
+            });
         }
 
         async function bukaModalTabelVisual() {
+            simpanKursorTerakhir();
             const { value: dim } = await Swal.fire({
-                title: 'Langkah 1: Ukuran Tabel',
+                title: 'Langkah 1: Ukuran Tabel Wacana',
                 html:
                     '<div class="flex gap-3 justify-center my-2">' +
                     '<div><label class="text-xs font-bold">Jumlah Baris</label><input id="swal-baris" type="number" value="3" min="1" max="15" class="swal2-input !w-24 !m-1"></div>' +
@@ -562,11 +763,11 @@
             gridHtml += `</tbody></table></div>`;
 
             const { isConfirmed } = await Swal.fire({
-                title: 'Langkah 2: Isi Data Tabel',
+                title: 'Langkah 2: Isi Data Tabel Wacana',
                 html: gridHtml,
                 width: '650px',
                 showCancelButton: true,
-                confirmButtonText: '✅ Masukkan ke Soal'
+                confirmButtonText: '✅ Masukkan ke Posisi Kursor'
             });
 
             if (isConfirmed) {
@@ -587,6 +788,119 @@
                 htmlTabel += `</tbody></table><div><br></div>`;
                 sisipkanSimbolVisual(htmlTabel);
             }
+        }
+
+        // =========================================================
+        // BUILDER INTERAKTIF KHUSUS TIPE SOAL: ISIAN_TABEL
+        // =========================================================
+        function buatGridIsianTabel(headersArr = ['Kolom 1', 'Kolom 2', 'Kolom 3'], rowsData = null) {
+            const kolom = headersArr.length;
+            const baris = rowsData ? rowsData.length : 3;
+
+            let html = `<div class="overflow-x-auto border border-indigo-200 rounded-2xl bg-white p-2.5">
+                <table id="gridBuilderIsianTabel" class="w-full min-w-[420px] border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-indigo-50">`;
+            for (let c = 0; c < kolom; c++) {
+                html += `<th class="p-1.5 border border-indigo-200">
+                    <input type="text" value="${escapeHtml(headersArr[c] || '')}" oninput="updateLivePreview()" class="hdr-isian-tbl w-full bg-white border border-indigo-300 rounded-lg px-2 py-1.5 font-bold text-indigo-950 outline-none" placeholder="Header Kolom ${c + 1}">
+                </th>`;
+            }
+            html += `<th class="p-1 border border-indigo-200 w-8 text-center text-gray-400">Aksi</th></tr></thead><tbody>`;
+
+            for (let r = 0; r < baris; r++) {
+                html += `<tr class="row-isian-tbl">`;
+                for (let c = 0; c < kolom; c++) {
+                    const valSel = rowsData && rowsData[r] && rowsData[r][c] !== undefined ? rowsData[r][c] : '';
+                    html += `<td class="p-1.5 border border-gray-200">
+                        <input type="text" value="${escapeHtml(valSel)}" oninput="updateLivePreview()" class="cell-isian-tbl w-full bg-slate-50 focus:bg-white border border-gray-300 focus:border-blue-500 rounded-lg px-2 py-1.5 text-gray-800 outline-none" placeholder="Teks atau [kunci]">
+                    </td>`;
+                }
+                html += `<td class="p-1 border border-gray-200 text-center">
+                    <button type="button" onclick="this.closest('tr').remove(); updateLivePreview();" class="text-red-500 hover:text-red-700 font-bold px-1.5" title="Hapus Baris">✕</button>
+                </td></tr>`;
+            }
+
+            html += `</tbody></table></div>`;
+            document.getElementById('wrapGridIsianTabel').innerHTML = html;
+            updateLivePreview();
+        }
+
+        function tambahBarisIsianTabel() {
+            const tbl = document.getElementById('gridBuilderIsianTabel');
+            if (!tbl) return;
+            const jumlahKolom = tbl.querySelectorAll('thead th.border-indigo-200:not(.w-8)').length;
+            const tbody = tbl.querySelector('tbody');
+            const tr = document.createElement('tr');
+            tr.className = 'row-isian-tbl';
+            let tds = '';
+            for (let c = 0; c < jumlahKolom; c++) {
+                tds += `<td class="p-1.5 border border-gray-200">
+                    <input type="text" oninput="updateLivePreview()" class="cell-isian-tbl w-full bg-slate-50 focus:bg-white border border-gray-300 focus:border-blue-500 rounded-lg px-2 py-1.5 text-gray-800 outline-none" placeholder="Teks atau [kunci]">
+                </td>`;
+            }
+            tds += `<td class="p-1 border border-gray-200 text-center">
+                <button type="button" onclick="this.closest('tr').remove(); updateLivePreview();" class="text-red-500 hover:text-red-700 font-bold px-1.5" title="Hapus Baris">✕</button>
+            </td>`;
+            tr.innerHTML = tds;
+            tbody.appendChild(tr);
+            updateLivePreview();
+        }
+
+        function ubahJumlahKolomIsianTabel(delta) {
+            const tbl = document.getElementById('gridBuilderIsianTabel');
+            if (!tbl) return;
+            const headers = Array.from(tbl.querySelectorAll('.hdr-isian-tbl')).map(inp => inp.value);
+            if (delta < 0 && headers.length <= 2) {
+                return Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: 'Minimal harus ada 2 kolom.', showConfirmButton: false, timer: 1600 });
+            }
+            if (delta > 0 && headers.length >= 6) {
+                return Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: 'Maksimal 6 kolom.', showConfirmButton: false, timer: 1600 });
+            }
+
+            const rows = Array.from(tbl.querySelectorAll('.row-isian-tbl')).map(tr =>
+                Array.from(tr.querySelectorAll('.cell-isian-tbl')).map(inp => inp.value)
+            );
+
+            if (delta > 0) {
+                headers.push(`Kolom ${headers.length + 1}`);
+                rows.forEach(r => r.push(''));
+            } else {
+                headers.pop();
+                rows.forEach(r => r.pop());
+            }
+            buatGridIsianTabel(headers, rows);
+        }
+
+        function ekstrakDataIsianTabelDariForm() {
+            const tbl = document.getElementById('gridBuilderIsianTabel');
+            if (!tbl) return { headers: [], rows: [], kunciMap: {}, totalIsian: 0 };
+
+            const headers = Array.from(tbl.querySelectorAll('.hdr-isian-tbl')).map((inp, idx) => inp.value.trim() || `Kolom ${idx + 1}`);
+            const trList = Array.from(tbl.querySelectorAll('.row-isian-tbl'));
+            const rows = [];
+            const kunciMap = {};
+            let totalIsian = 0;
+
+            trList.forEach((tr, rIdx) => {
+                const cells = Array.from(tr.querySelectorAll('.cell-isian-tbl'));
+                const rowObj = [];
+                cells.forEach((inp, cIdx) => {
+                    const rawVal = inp.value.trim();
+                    const matchBracket = rawVal.match(/^\[(.+)\]$/);
+                    if (matchBracket) {
+                        const kodeSel = `R${rIdx}_C${cIdx}`;
+                        kunciMap[kodeSel] = matchBracket[1].trim();
+                        rowObj.push({ isian: true, kode: kodeSel });
+                        totalIsian++;
+                    } else {
+                        rowObj.push({ isian: false, teks: rawVal || '-' });
+                    }
+                });
+                rows.push(rowObj);
+            });
+
+            return { headers, rows, kunciMap, totalIsian };
         }
 
         // =========================================================
@@ -623,9 +937,13 @@
             if (!teks) return "";
             const arabicRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
-            if (/<(div|p|table|b|i|u|br)\b/i.test(teks)) {
+            if (/<(div|p|table|img|b|i|u|br)\b/i.test(teks)) {
                 const tempDiv = document.createElement('div');
                 tempDiv.innerHTML = sanitasiHtmlAman(teks);
+
+                tempDiv.querySelectorAll('img').forEach(img => {
+                    img.classList.add('max-h-72', 'rounded-2xl', 'border', 'shadow-xs', 'my-2');
+                });
 
                 const blokList = Array.from(tempDiv.querySelectorAll('div, p')).filter(el => !el.closest('table'));
                 if (blokList.length > 0) {
@@ -671,7 +989,7 @@
             return barisList.map(baris => {
                 const trimmed = baris.trim();
                 if (trimmed === "") return `<div class="h-3"></div>`;
-                if (trimmed.startsWith('<table') || trimmed.startsWith('<div')) return baris;
+                if (trimmed.startsWith('<table') || trimmed.startsWith('<div') || trimmed.startsWith('<img')) return baris;
                 if (arabicRegex.test(trimmed)) {
                     if (isDominanArab(trimmed)) {
                         return `<div dir="rtl" class="arab my-1">${baris}</div>`;
@@ -687,6 +1005,33 @@
             }).join('');
         }
 
+        function renderHtmlPreviewIsianTabel(headers, rows, kunciMap) {
+            if (!headers || headers.length === 0 || !rows || rows.length === 0) return '';
+            let html = `<div class="overflow-x-auto mt-4"><table class="w-full min-w-[320px] border-collapse border border-gray-300 text-xs"><thead><tr class="bg-blue-50 text-blue-950">`;
+            headers.forEach(h => {
+                html += `<th class="border border-gray-300 p-2.5 text-left font-bold">${formatKontenSoal(h)}</th>`;
+            });
+            html += `</tr></thead><tbody>`;
+            rows.forEach(row => {
+                html += `<tr>`;
+                row.forEach(cell => {
+                    if (cell.isian) {
+                        const kVal = (kunciMap && kunciMap[cell.kode]) ? kunciMap[cell.kode] : 'Belum diisi';
+                        html += `<td class="border border-gray-300 p-2 bg-emerald-50/50">
+                            <div class="border-2 border-dashed border-emerald-500 bg-white rounded-lg px-2.5 py-1.5 text-emerald-800 font-bold">
+                                ✏️ <span class="text-[10px] uppercase text-emerald-600">Kunci:</span> ${escapeHtml(kVal)}
+                            </div>
+                        </td>`;
+                    } else {
+                        html += `<td class="border border-gray-300 p-2.5 text-gray-800">${formatKontenSoal(cell.teks)}</td>`;
+                    }
+                });
+                html += `</tr>`;
+            });
+            html += `</tbody></table></div>`;
+            return html;
+        }
+
         // =========================================================
         // LIVE PREVIEW LENGKAP DENGAN OPSI JAWABAN (LAYAR SISWA)
         // =========================================================
@@ -694,6 +1039,7 @@
             const tipe = document.getElementById('tipeSoal').value;
             const teks = ambilIsiEditorPertanyaan();
             const gbr = document.getElementById('urlGambar').value.trim();
+            const posGbr = document.getElementById('posisiGambarUtama') ? document.getElementById('posisiGambarUtama').value : 'bawah';
             const terj = document.getElementById('teksTerjemahan').value.trim();
             const box = document.getElementById('boxLivePreview');
             const nomorPreview = (indexEditAktif >= 0) ? (indexEditAktif + 1) : (daftarSoalPaket.length + 1);
@@ -705,7 +1051,7 @@
                 let kunciArr = [];
                 checkedNodes.forEach(c => kunciArr.push(c.value));
 
-                const opsis = ['A', 'B', 'C', 'D', 'E'].map(h => {
+                const opsis = DAFTAR_OPSI_HURUF.map(h => {
                     const el = document.getElementById(`opsi_${h}`);
                     return { k: h, t: el ? el.value.trim() : '' };
                 }).filter(o => o.t !== '' || ['A', 'B', 'C', 'D'].includes(o.k));
@@ -756,7 +1102,11 @@
                     </tr>`;
                 });
                 areaJawabanPreview += `</tbody></table></div>`;
-            } 
+            }
+            else if (tipe === 'ISIAN_TABEL') {
+                const { headers, rows, kunciMap } = ekstrakDataIsianTabelDariForm();
+                areaJawabanPreview = renderHtmlPreviewIsianTabel(headers, rows, kunciMap);
+            }
             else if (tipe === 'MENJODOHKAN') {
                 const rows = document.querySelectorAll('.baris-jodoh-item');
                 areaJawabanPreview = `<div class="space-y-2 mt-4">`;
@@ -784,6 +1134,8 @@
                 ? formatKontenSoal(teks)
                 : `<span class="text-gray-400 italic text-xs">Ketik teks pertanyaan atau wacana di atas untuk melihat tampilannya...</span>`;
 
+            const htmlGambarUtama = gbr ? `<img src="${escapeHtml(gbr)}" class="max-h-60 rounded-2xl border shadow-xs my-3 mx-auto">` : '';
+
             box.innerHTML = `
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-2.5 border-b border-gray-100">
                     <span class="bg-[#2363b8] text-white text-xs font-bold px-3.5 py-1 rounded-full">Soal Nomor ${nomorPreview}</span>
@@ -792,8 +1144,9 @@
                         <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg">${tipe.replace(/_/g, ' ')}</span>
                     </div>
                 </div>
+                ${posGbr === 'atas' ? htmlGambarUtama : ''}
                 <div class="text-gray-800 text-sm leading-relaxed overflow-x-auto">${isiPertanyaanHtml}</div>
-                ${gbr ? `<img src="${escapeHtml(gbr)}" class="max-h-60 rounded-2xl border shadow-xs my-3 mx-auto">` : ''}
+                ${posGbr !== 'atas' ? htmlGambarUtama : ''}
                 ${areaJawabanPreview}
             `;
 
@@ -808,23 +1161,39 @@
         function tampilkanPanduanWord() {
             Swal.fire({
                 title: 'Panduan Ketik Soal di Word (.docx)',
-                width: '650px',
+                width: '670px',
                 html: `<div class="text-left text-xs space-y-2.5 text-gray-700 leading-relaxed">
-                    <p>Guru cukup mengetik soal di Microsoft Word seperti naskah biasa <b>tanpa kode apa pun</b>:</p>
+                    <p>Guru cukup mengetik soal di Microsoft Word seperti naskah biasa <b>tanpa kode rumit</b>:</p>
                     <ul class="list-disc pl-5 space-y-1.5">
-                        <li><b>Soal Wacana / Literasi:</b> Tulis bacaan/tabel/gambar sebelum nomor soal dengan pengantar seperti <i>"Bacalah teks berikut untuk menjawab soal nomor 1 - 3!"</i> atau <i>"Read the text below to answer questions 1 - 3!"</i>.</li>
-                        <li><b>Pilihan Ganda (1 Benar):</b> Tulis nomor <code>1.</code>, opsi <code>A. B. C. D.</code>, lalu <b>tebalkan (Bold)</b> 1 jawaban benar atau tulis <code>Kunci: B</code> / <code>Answer: B</code>.</li>
-                        <li><b>PG Kompleks (&gt;1 Benar):</b> Bisa memakai abjad <code>A. B. C. D.</code> yang ditebalkan beberapa opsi, <b>ATAU memakai kotak centang</b> seperti <code>☐ Opsi 1</code> dan <code>☑ Opsi 2</code> (atau <code>[ ]</code> dan <code>[x]</code>).</li>
-                        <li><b>Benar / Salah & True / False (Tunggal):</b> Tulis opsi <code>Benar</code> / <code>Salah</code> atau <code>True</code> / <code>False</code> (tebalkan yang benar) atau tulis <code>Kunci: True</code> / <code>Kunci: Benar</code>.</li>
-                        <li><b>Tabel Benar/Salah & True/False (AKM):</b> Buat tabel 3 kolom (<i>Pernyataan | Benar | Salah</i> atau <i>Statement | True | False</i>) lalu beri tanda <code>✓</code>, <code>B/S</code>, atau <code>T/F</code> di kolomnya.</li>
-                        <li><b>Menjodohkan:</b> Buat tabel 2 kolom berisi pasangan <i>Premis Kiri | Jawaban Kanan</i>.</li>
+                        <li><b>Posisi Gambar & Tabel Otomatis:</b> Urutan gambar, tabel, dan paragraf yang Anda buat di Word dipertahankan sesuai tata letak aslinya.</li>
+                        <li><b>Soal Wacana / Literasi:</b> Tulis bacaan/tabel/gambar sebelum nomor soal dengan pengantar seperti <i>"Bacalah teks berikut untuk menjawab soal nomor 1 - 3!"</i>.</li>
+                        <li><b>Pilihan Ganda (1 Benar):</b> Tulis nomor <code>1.</code>, opsi <code>A. B. C. D.</code> (hingga <code>A–J</code>), lalu <b>tebalkan (Bold)</b> 1 jawaban benar atau tulis <code>Kunci: B</code>.</li>
+                        <li><b>PG Kompleks (&gt;1 Benar):</b> Tebalkan beberapa opsi <code>A–J</code>, atau gunakan kotak centang <code>☐</code> dan <code>☑</code>.</li>
+                        <li><b>Tabel Benar/Salah & True/False (AKM):</b> Buat tabel 3 kolom dengan header <i>Pernyataan | Benar | Salah</i> (atau <i>Statement | True | False</i>) lalu beri tanda <code>✓</code> di kolomnya.</li>
+                        <li><b>Isian Singkat dalam Tabel (2–6 Kolom):</b> Buat tabel dengan header bebas (bukan Benar/Salah), lalu bungkus sel yang harus diisi siswa dengan kurung siku berisi kunci jawaban, contoh: <code>[Karnivora]</code> atau variasi jawaban <code>[Vivipar/Melahirkan]</code>.</li>
+                        <li><b>Menjodohkan:</b> Buat tabel 2 kolom berisi pasangan <i>Premis Kiri | Jawaban Kanan</i> (tanpa tanda <code>[...]</code>).</li>
                         <li><b>Essay / Uraian:</b> Tulis pertanyaan tanpa opsi pilihan ganda (opsional tambah <code>Kunci: ...</code>).</li>
-                        <li><b>Terjemahan Bahasa Arab:</b> Tambahkan baris <code>Terjemahan: ...</code> atau <code>Arti: ...</code> di dalam nomor soal.</li>
                     </ul>
                 </div>`,
                 icon: 'info',
                 confirmButtonText: 'Mengerti'
             });
+        }
+
+        async function uploadSemuaGambarInlinePadaNode(nodeEl) {
+            const imgs = Array.from(nodeEl.querySelectorAll('img'));
+            for (let img of imgs) {
+                const src = img.getAttribute('src');
+                if (src && src.startsWith('data:image')) {
+                    try {
+                        const cloudUrl = await uploadBlobKeCloudinary(src);
+                        img.setAttribute('src', cloudUrl);
+                        img.className = 'max-h-72 rounded-2xl border shadow-xs my-2 mx-auto block';
+                    } catch (e) {
+                        img.remove();
+                    }
+                }
+            }
         }
 
         async function importWordSoal(input) {
@@ -833,7 +1202,7 @@
 
             Swal.fire({
                 title: 'Membaca Dokumen Word...',
-                text: 'Mengekstrak wacana literasi, butir soal, gambar, dan mendeteksi kunci jawaban...',
+                text: 'Mengekstrak wacana literasi, butir soal, tabel isian, posisi gambar, dan kunci jawaban...',
                 allowOutsideClick: false,
                 didOpen: () => Swal.showLoading()
             });
@@ -874,17 +1243,9 @@
                     }
 
                     let htmlParts = [];
-                    let gambarWacana = "";
 
                     for (let wn of wacanaBufferNodes) {
-                        const imgs = wn.querySelectorAll('img');
-                        for (let img of imgs) {
-                            const src = img.getAttribute('src');
-                            if (src && src.startsWith('data:image')) {
-                                try { gambarWacana = await uploadBlobKeCloudinary(src); } catch (e) {}
-                            }
-                            img.remove();
-                        }
+                        await uploadSemuaGambarInlinePadaNode(wn);
 
                         if (wn.tagName === 'TABLE') {
                             htmlParts.push(`<table class="tabel-wacana">${sanitasiHtmlAman(wn.innerHTML)}</table>`);
@@ -894,17 +1255,16 @@
                                 .replace(/to\s+answer\s+(?:the\s+)?questions?\s*(?:numbers?|no\.?)?\s*\d+(?:\s*(?:-|–|—|to|and)\s*\d+)?/gi, 'carefully')
                                 .trim();
                             if (teksBersih && teksBersih !== '<br>') {
-                                htmlParts.push(`<p class="mb-1.5">${teksBersih}</p>`);
+                                htmlParts.push(`<div class="mb-1.5">${teksBersih}</div>`);
                             }
                         }
                     }
 
-                    if (htmlParts.length > 0 || gambarWacana) {
+                    if (htmlParts.length > 0) {
                         daftarWacanaTerjadwal.push({
                             startNo: startNo,
                             endNo: endNo,
-                            htmlWacana: htmlParts.join(''),
-                            gambarWacana: gambarWacana
+                            htmlWacana: htmlParts.join('')
                         });
                     }
                     wacanaBufferNodes = [];
@@ -957,7 +1317,7 @@
 
                 let hasilSoal = [];
                 let hasilKunci = {};
-                const abjadList = ['A', 'B', 'C', 'D', 'E'];
+                const abjadList = DAFTAR_OPSI_HURUF;
 
                 const regexKotakKosong = /^(?:-\s*)?(?:[\u2610\u25A1\u25A2\u2B1C]|\[[\s_]*\]|\([\s_]*\))\s*(.+)$/;
                 const regexKotakCentang = /^(?:-\s*)?(?:[\u2611\u2705\u2713\u2714]|\[[xXvV✓✔]\]|\([xXvV✓✔]\))\s*(.+)$/;
@@ -976,7 +1336,6 @@
                     });
 
                     let kontenPertanyaanItems = [];
-                    let urlGambar = wacanaCocok ? wacanaCocok.gambarWacana : "";
                     let opsiMap = {};
                     let opsiBS = [];
                     let isBahasaInggrisBS = false;
@@ -986,14 +1345,7 @@
                     let memakaiKotakCentang = false;
 
                     for (let el of elemenSoal) {
-                        const imgs = el.querySelectorAll('img');
-                        for (let img of imgs) {
-                            const src = img.getAttribute('src');
-                            if (src && src.startsWith('data:image')) {
-                                try { urlGambar = await uploadBlobKeCloudinary(src); } catch (e) {}
-                            }
-                            img.remove();
-                        }
+                        await uploadSemuaGambarInlinePadaNode(el);
 
                         if (el.tagName === 'TABLE') {
                             tabelDitemukan.push(el);
@@ -1001,72 +1353,76 @@
                             continue;
                         }
 
+                        const adaGambarDiNode = el.querySelector('img') !== null;
+
                         let htmlBersih = sanitasiHtmlAman(el.innerHTML)
                             .replace(/<(strong|b)(\s[^>]*)?>/gi, '<b>').replace(/<\/(strong|b)>/gi, '</b>')
                             .replace(/<(em|i)(\s[^>]*)?>/gi, '<i>').replace(/<\/(em|i)>/gi, '</i>')
                             .replace(/<u(\s[^>]*)?>/gi, '<u>').replace(/<\/u>/gi, '</u>')
-                            .replace(/<(?!\/?(b|i|u)\b)[^>]+>/gi, '')
+                            .replace(/<(?!\/?(b|i|u|img)\b)[^>]+>/gi, '')
                             .replace(/&nbsp;/g, ' ')
                             .trim();
 
                         let teksPolos = el.textContent.replace(/\u00A0/g, ' ').trim();
-                        if (!teksPolos) continue;
+                        if (!teksPolos && !adaGambarDiNode) continue;
 
-                        const matchKunci = teksPolos.match(/^(?:kunci(?:\s+jawaban)?|answer(?:\s+key)?)\s*[:=]\s*(.+)$/i);
-                        if (matchKunci) {
-                            kunciExplicit = matchKunci[1].trim();
-                            if (/^(true|false|t|f)$/i.test(kunciExplicit)) isBahasaInggrisBS = true;
-                            continue;
+                        if (!adaGambarDiNode) {
+                            const matchKunci = teksPolos.match(/^(?:kunci(?:\s+jawaban)?|answer(?:\s+key)?)\s*[:=]\s*(.+)$/i);
+                            if (matchKunci) {
+                                kunciExplicit = matchKunci[1].trim();
+                                if (/^(true|false|t|f)$/i.test(kunciExplicit)) isBahasaInggrisBS = true;
+                                continue;
+                            }
+
+                            const matchTerj = teksPolos.match(/^(?:terjemahan|arti)\s*[:=]\s*(.+)$/i);
+                            if (matchTerj) {
+                                terjemahan = matchTerj[1].trim();
+                                continue;
+                            }
+
+                            const matchOpsi = teksPolos.match(/^([A-Ja-j])[\.\)]\s+(.+)$/);
+                            if (matchOpsi && Object.keys(opsiMap).length < 10) {
+                                const huruf = matchOpsi[1].toUpperCase();
+                                const boldEl = el.querySelector('b, strong');
+                                const isBold = boldEl !== null && boldEl.textContent.trim().length >= (teksPolos.length * 0.7);
+                                let isiOpsiHtml = htmlBersih
+                                    .replace(/^(\s*<[^>]+>)*\s*[A-Ja-j][\.\)]\s*/, '$1')
+                                    .replace(/<\/?b>/gi, '')
+                                    .trim();
+                                opsiMap[huruf] = { teks: isiOpsiHtml, bold: isBold };
+                                continue;
+                            }
+
+                            const matchCentang = teksPolos.match(regexKotakCentang);
+                            const matchKosong = teksPolos.match(regexKotakKosong);
+                            if ((matchCentang || matchKosong) && Object.keys(opsiMap).length < 10) {
+                                const idxHuruf = Object.keys(opsiMap).length;
+                                const huruf = abjadList[idxHuruf];
+                                const boldEl = el.querySelector('b, strong');
+                                const isBold = boldEl !== null && boldEl.textContent.trim().length >= (teksPolos.length * 0.7);
+                                const isChecked = !!matchCentang || isBold;
+
+                                let isiOpsiHtml = htmlBersih
+                                    .replace(/^(\s*<[^>]+>)*\s*(?:-\s*)?(?:[\u2610\u2611\u25A1\u25A2\u2B1C\u2705\u2713\u2714]|\[[\s_xXvV✓✔]*\]|\([\s_xXvV✓✔]*\))\s*/, '$1')
+                                    .replace(/<\/?b>/gi, '')
+                                    .trim();
+
+                                opsiMap[huruf] = { teks: isiOpsiHtml, bold: isChecked };
+                                memakaiKotakCentang = true;
+                                continue;
+                            }
+
+                            if (/^(benar|salah|true|false)$/i.test(teksPolos)) {
+                                const boldEl = el.querySelector('b, strong');
+                                const isBold = boldEl !== null && boldEl.textContent.trim().length >= teksPolos.length;
+                                const isTrueWord = /^(benar|true)$/i.test(teksPolos);
+                                if (/^(true|false)$/i.test(teksPolos)) isBahasaInggrisBS = true;
+                                opsiBS.push({ label: isTrueWord ? 'A' : 'B', bold: isBold });
+                                continue;
+                            }
                         }
 
-                        const matchTerj = teksPolos.match(/^(?:terjemahan|arti)\s*[:=]\s*(.+)$/i);
-                        if (matchTerj) {
-                            terjemahan = matchTerj[1].trim();
-                            continue;
-                        }
-
-                        const matchOpsi = teksPolos.match(/^([A-Ea-e])[\.\)]\s+(.+)$/);
-                        if (matchOpsi && Object.keys(opsiMap).length < 5) {
-                            const huruf = matchOpsi[1].toUpperCase();
-                            const boldEl = el.querySelector('b, strong');
-                            const isBold = boldEl !== null && boldEl.textContent.trim().length >= (teksPolos.length * 0.7);
-                            let isiOpsiHtml = htmlBersih
-                                .replace(/^(\s*<[^>]+>)*\s*[A-Ea-e][\.\)]\s*/, '$1')
-                                .replace(/<\/?b>/gi, '')
-                                .trim();
-                            opsiMap[huruf] = { teks: isiOpsiHtml, bold: isBold };
-                            continue;
-                        }
-
-                        const matchCentang = teksPolos.match(regexKotakCentang);
-                        const matchKosong = teksPolos.match(regexKotakKosong);
-                        if ((matchCentang || matchKosong) && Object.keys(opsiMap).length < 5) {
-                            const idxHuruf = Object.keys(opsiMap).length;
-                            const huruf = abjadList[idxHuruf];
-                            const boldEl = el.querySelector('b, strong');
-                            const isBold = boldEl !== null && boldEl.textContent.trim().length >= (teksPolos.length * 0.7);
-                            const isChecked = !!matchCentang || isBold;
-
-                            let isiOpsiHtml = htmlBersih
-                                .replace(/^(\s*<[^>]+>)*\s*(?:-\s*)?(?:[\u2610\u2611\u25A1\u25A2\u2B1C\u2705\u2713\u2714]|\[[\s_xXvV✓✔]*\]|\([\s_xXvV✓✔]*\))\s*/, '$1')
-                                .replace(/<\/?b>/gi, '')
-                                .trim();
-
-                            opsiMap[huruf] = { teks: isiOpsiHtml, bold: isChecked };
-                            memakaiKotakCentang = true;
-                            continue;
-                        }
-
-                        if (/^(benar|salah|true|false)$/i.test(teksPolos)) {
-                            const boldEl = el.querySelector('b, strong');
-                            const isBold = boldEl !== null && boldEl.textContent.trim().length >= teksPolos.length;
-                            const isTrueWord = /^(benar|true)$/i.test(teksPolos);
-                            if (/^(true|false)$/i.test(teksPolos)) isBahasaInggrisBS = true;
-                            opsiBS.push({ label: isTrueWord ? 'A' : 'B', bold: isBold });
-                            continue;
-                        }
-
-                        kontenPertanyaanItems.push({ jenis: 'TEKS', html: `<p class="mb-1.5">${htmlBersih}</p>` });
+                        kontenPertanyaanItems.push({ jenis: 'TEKS', html: `<div class="mb-1.5">${htmlBersih}</div>` });
                     }
 
                     const susunPertanyaanDenganTabel = (sertakanTabel) => {
@@ -1089,15 +1445,16 @@
                         id_soal: idSoal,
                         tipe: "ESSAY",
                         pertanyaan: "",
-                        url_gambar: urlGambar,
+                        url_gambar: "",
+                        posisi_gambar: "bawah",
                         opsi_a: "", opsi_b: "", opsi_c: "", opsi_d: "", opsi_e: "",
+                        opsi_f: "", opsi_g: "", opsi_h: "", opsi_i: "", opsi_j: "",
                         terjemahan: terjemahan
                     };
                     let kunciFinal = kunciExplicit;
                     const daftarHurufOpsi = Object.keys(opsiMap);
 
                     if (daftarHurufOpsi.length >= 2) {
-                        // Cek apakah opsi A & B hanya berisi Benar/Salah atau True/False (2 opsi saja)
                         const valA = (opsiMap['A'] ? opsiMap['A'].teks.replace(/<[^>]*>?/gm, '').trim() : '');
                         const valB = (opsiMap['B'] ? opsiMap['B'].teks.replace(/<[^>]*>?/gm, '').trim() : '');
                         if (daftarHurufOpsi.length === 2 && /^(benar|true)$/i.test(valA) && /^(salah|false)$/i.test(valB)) {
@@ -1111,17 +1468,15 @@
                             else kunciFinal = opsiMap['B'].bold ? "B" : "A";
                         } else {
                             objSoal.pertanyaan = susunPertanyaanDenganTabel(true);
-                            objSoal.opsi_a = opsiMap['A'] ? opsiMap['A'].teks : "";
-                            objSoal.opsi_b = opsiMap['B'] ? opsiMap['B'].teks : "";
-                            objSoal.opsi_c = opsiMap['C'] ? opsiMap['C'].teks : "";
-                            objSoal.opsi_d = opsiMap['D'] ? opsiMap['D'].teks : "";
-                            objSoal.opsi_e = opsiMap['E'] ? opsiMap['E'].teks : "";
+                            abjadList.forEach(h => {
+                                objSoal[`opsi_${h.toLowerCase()}`] = opsiMap[h] ? opsiMap[h].teks : "";
+                            });
 
                             let kunciArr = [];
                             if (kunciExplicit) {
                                 kunciExplicit.toUpperCase().split(/[,;\s]+/).forEach(token => {
-                                    if (['A','B','C','D','E'].includes(token)) kunciArr.push(token);
-                                    else if (['1','2','3','4','5'].includes(token)) kunciArr.push(abjadList[parseInt(token) - 1]);
+                                    if (abjadList.includes(token)) kunciArr.push(token);
+                                    else if (/^(10|[1-9])$/.test(token)) kunciArr.push(abjadList[parseInt(token) - 1]);
                                 });
                             } else {
                                 daftarHurufOpsi.forEach(h => { if (opsiMap[h].bold) kunciArr.push(h); });
@@ -1153,8 +1508,19 @@
                         const rows = Array.from(tbl.querySelectorAll('tr'));
                         const headerCols = rows[0] ? Array.from(rows[0].children).map(c => c.textContent.trim().toLowerCase()) : [];
 
+                        // 1. Cek Tabel Benar/Salah (Header eksplisit Benar/Salah atau True/False)
                         const isIndoTable = headerCols.some(h => h.includes('benar')) && headerCols.some(h => h.includes('salah'));
                         const isEngTable = headerCols.some(h => h === 'true' || h.includes('true')) && headerCols.some(h => h === 'false' || h.includes('false'));
+
+                        // 2. Cek Tabel Isian Singkat (Ada sel dengan pola [kunci] di baris data)
+                        let adaBracketIsian = false;
+                        for (let r = 1; r < rows.length; r++) {
+                            const cols = Array.from(rows[r].children).map(c => c.textContent.trim());
+                            if (cols.some(txt => /^\[.+\]$/.test(txt))) {
+                                adaBracketIsian = true;
+                                break;
+                            }
+                        }
 
                         if (headerCols.length >= 3 && (isIndoTable || isEngTable)) {
                             objSoal.pertanyaan = susunPertanyaanDenganTabel(false);
@@ -1177,7 +1543,35 @@
                             }
                             objSoal.item_baris = arrBaris;
                             kunciFinal = arrKunci.join(', ');
-                        } 
+                        }
+                        else if (adaBracketIsian && rows.length >= 2) {
+                            objSoal.pertanyaan = susunPertanyaanDenganTabel(false);
+                            tipeSoal = "ISIAN_TABEL";
+                            const headersAsli = Array.from(rows[0].children).map(c => c.textContent.trim() || 'Kolom');
+                            const rowsIsian = [];
+                            const kunciObj = {};
+
+                            for (let r = 1; r < rows.length; r++) {
+                                const rIdx = r - 1;
+                                const cols = Array.from(rows[r].children).map(c => c.textContent.trim());
+                                const rowArr = [];
+                                headersAsli.forEach((_, cIdx) => {
+                                    const val = cols[cIdx] || '';
+                                    const m = val.match(/^\[(.+)\]$/);
+                                    if (m) {
+                                        const kodeSel = `R${rIdx}_C${cIdx}`;
+                                        kunciObj[kodeSel] = m[1].trim();
+                                        rowArr.push({ isian: true, kode: kodeSel });
+                                    } else {
+                                        rowArr.push({ isian: false, teks: val || '-' });
+                                    }
+                                });
+                                rowsIsian.push(rowArr);
+                            }
+                            objSoal.tabel_headers = headersAsli;
+                            objSoal.tabel_rows = rowsIsian;
+                            kunciFinal = JSON.stringify(kunciObj);
+                        }
                         else if (headerCols.length === 2 && rows.length >= 2) {
                             objSoal.pertanyaan = susunPertanyaanDenganTabel(false);
                             tipeSoal = "MENJODOHKAN";
@@ -1232,6 +1626,18 @@
             }
         }
 
+        function formatRingkasanKunciTampilan(tipe, kunciStr) {
+            if (tipe === 'ISIAN_TABEL') {
+                try {
+                    const obj = typeof kunciStr === 'object' ? kunciStr : JSON.parse(kunciStr || '{}');
+                    return Object.entries(obj).map(([k, v]) => `${k}: ${v}`).join(' | ') || '-';
+                } catch (e) {
+                    return kunciStr || '-';
+                }
+            }
+            return kunciStr || '-';
+        }
+
         // =========================================================
         // MODAL FULL PREVIEW SELURUH SOAL (SEBELUM PUBLISH)
         // =========================================================
@@ -1254,15 +1660,17 @@
 
             listSoal.forEach((s, idx) => {
                 const tipe = (s.tipe || 'PG').toUpperCase();
-                const kunci = (mapKunci[s.id_soal] || '-').toString();
+                const kunciRaw = (mapKunci[s.id_soal] || '').toString();
+                const kunciTampil = formatRingkasanKunciTampilan(tipe, kunciRaw);
                 const isEngBS = /^true$/i.test((s.opsi_a || '').trim());
+                const posGbr = s.posisi_gambar || 'bawah';
 
                 let areaJwbHtml = '';
                 if (tipe === 'PG' || tipe === 'PG_KOMPLEKS' || tipe === 'B_S') {
                     const opsis = tipe === 'B_S'
                         ? [{k:'A', t: s.opsi_a || 'Benar'}, {k:'B', t: s.opsi_b || 'Salah'}]
-                        : [{k:'A', t:s.opsi_a}, {k:'B', t:s.opsi_b}, {k:'C', t:s.opsi_c}, {k:'D', t:s.opsi_d}, {k:'E', t:s.opsi_e}].filter(o => o.t && o.t.trim() !== '');
-                    const arrK = kunci.split(',').map(x => x.trim());
+                        : DAFTAR_OPSI_HURUF.map(h => ({ k: h, t: s[`opsi_${h.toLowerCase()}`] })).filter(o => o.t && o.t.trim() !== '');
+                    const arrK = kunciRaw.split(',').map(x => x.trim());
 
                     areaJwbHtml = `<div class="space-y-2 mt-3">`;
                     opsis.forEach(o => {
@@ -1281,17 +1689,22 @@
                     const lblF = isEngBS ? 'False' : 'Salah';
                     areaJwbHtml = `<div class="overflow-x-auto mt-3"><table class="w-full min-w-[300px] border-collapse border border-gray-300 text-xs"><thead><tr class="bg-blue-50"><th class="border p-2 text-left">${isEngBS ? 'Statement' : 'Pernyataan'}</th><th class="border p-2 text-center w-20">Kunci</th></tr></thead><tbody>`;
                     let mapRowK = {};
-                    kunci.split(',').forEach(p => { let kv = p.split(':'); if(kv.length===2) mapRowK[kv[0].trim()] = kv[1].trim(); });
+                    kunciRaw.split(',').forEach(p => { let kv = p.split(':'); if(kv.length===2) mapRowK[kv[0].trim()] = kv[1].trim(); });
                     s.item_baris.forEach(b => {
                         areaJwbHtml += `<tr><td class="border p-2">${formatKontenSoal(b.teks)}</td><td class="border p-2 text-center font-black text-emerald-700">${mapRowK[b.kode] === 'B' ? lblT : lblF}</td></tr>`;
                     });
                     areaJwbHtml += `</tbody></table></div>`;
-                } 
+                }
+                else if (tipe === 'ISIAN_TABEL' && s.tabel_headers && s.tabel_rows) {
+                    let mapK = {};
+                    try { mapK = typeof kunciRaw === 'object' ? kunciRaw : JSON.parse(kunciRaw || '{}'); } catch (e) {}
+                    areaJwbHtml = renderHtmlPreviewIsianTabel(s.tabel_headers, s.tabel_rows, mapK);
+                }
                 else if (tipe === 'MENJODOHKAN' && s.kolom_a && s.kolom_b) {
                     let mapB = {};
                     s.kolom_b.forEach(b => mapB[b.kode] = b.teks);
                     let mapRowK = {};
-                    kunci.split(',').forEach(p => { let kv = p.split(':'); if(kv.length===2) mapRowK[kv[0].trim()] = kv[1].trim(); });
+                    kunciRaw.split(',').forEach(p => { let kv = p.split(':'); if(kv.length===2) mapRowK[kv[0].trim()] = kv[1].trim(); });
                     areaJwbHtml = `<div class="space-y-1.5 mt-3">`;
                     s.kolom_a.forEach(a => {
                         areaJwbHtml += `<div class="p-2.5 bg-slate-50 border rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"><span>${formatKontenSoal(a.teks)}</span><span class="font-bold text-emerald-700">➔ ${escapeHtml(mapB[mapRowK[a.kode]] || '-')}</span></div>`;
@@ -1299,20 +1712,23 @@
                     areaJwbHtml += `</div>`;
                 } 
                 else {
-                    areaJwbHtml = `<div class="mt-3 p-3 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-900"><b>Pedoman / Kunci Essay:</b> ${escapeHtml(kunci) || '(Koreksi Manual Guru)'}</div>`;
+                    areaJwbHtml = `<div class="mt-3 p-3 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-900"><b>Pedoman / Kunci Essay:</b> ${escapeHtml(kunciRaw) || '(Koreksi Manual Guru)'}</div>`;
                 }
+
+                const htmlGambarUtama = s.url_gambar ? `<img src="${escapeHtml(s.url_gambar)}" class="max-h-64 rounded-2xl border shadow-xs my-3 mx-auto">` : '';
 
                 html += `
                 <div class="bg-white rounded-3xl shadow-xs border border-gray-200 p-4 sm:p-6">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
                         <span class="bg-[#2363b8] text-white text-xs font-bold px-3.5 py-1 rounded-full">Soal Nomor ${idx + 1}</span>
                         <div class="flex items-center gap-2">
-                            <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg">Kunci: ${escapeHtml(kunci)}</span>
+                            <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg">Kunci: ${escapeHtml(kunciTampil)}</span>
                             <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg">${tipe.replace(/_/g, ' ')}</span>
                         </div>
                     </div>
+                    ${posGbr === 'atas' ? htmlGambarUtama : ''}
                     <div class="text-gray-800 text-sm leading-relaxed overflow-x-auto">${formatKontenSoal(s.pertanyaan)}</div>
-                    ${s.url_gambar ? `<img src="${escapeHtml(s.url_gambar)}" class="max-h-64 rounded-2xl border shadow-xs my-3 mx-auto">` : ''}
+                    ${posGbr !== 'atas' ? htmlGambarUtama : ''}
                     ${areaJwbHtml}
                 </div>`;
             });
@@ -1359,6 +1775,15 @@
             updateLivePreview();
         }
 
+        function toggleOpsiTambahanFGHIJ() {
+            const box = document.getElementById('boxOpsiTambahan');
+            const btn = document.getElementById('btnToggleOpsiTambahan');
+            if (!box || !btn) return;
+            const sedangHidden = box.classList.contains('hidden');
+            box.classList.toggle('hidden', !sedangHidden);
+            btn.innerText = sedangHidden ? '▲ Sembunyikan Opsi Tambahan (F – J)' : '➕ Tampilkan Opsi Tambahan (F – J) — Maksimal 10 Opsi';
+        }
+
         function gantiTipeSoal() {
             let tipe = document.getElementById('tipeSoal').value;
             let area = document.getElementById('areaInputJawaban');
@@ -1366,7 +1791,8 @@
             if (tipe === 'PG' || tipe === 'PG_KOMPLEKS') {
                 let jenisInput = tipe === 'PG' ? 'radio' : 'checkbox';
                 let labelKunci = tipe === 'PG' ? 'Pilih 1 Kunci Benar' : 'Centang Semua Kunci Benar';
-                let html = `<p class="text-[11px] font-bold text-indigo-800 uppercase tracking-wider mb-2.5">${labelKunci} & Isi Opsi:</p><div class="space-y-2">`;
+                let html = `<p class="text-[11px] font-bold text-indigo-800 uppercase tracking-wider mb-2.5">${labelKunci} & Isi Opsi (Maks. 10 Opsi A–J):</p><div class="space-y-2">`;
+
                 ['A', 'B', 'C', 'D', 'E'].forEach(huruf => {
                     html += `
                     <div class="flex items-start gap-2">
@@ -1377,7 +1803,25 @@
                         <textarea id="opsi_${huruf}" rows="1" oninput="updateLivePreview()" class="flex-1 bg-white border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs outline-none focus:border-indigo-500 resize-y" placeholder="Teks pilihan ${huruf} ${huruf === 'E' ? '(Opsional)' : ''}"></textarea>
                     </div>`;
                 });
-                html += `</div>`;
+
+                html += `
+                <button type="button" id="btnToggleOpsiTambahan" onclick="toggleOpsiTambahanFGHIJ()" class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-dashed border-indigo-300 text-xs font-bold transition">
+                    ➕ Tampilkan Opsi Tambahan (F – J) — Maksimal 10 Opsi
+                </button>
+                <div id="boxOpsiTambahan" class="hidden space-y-2 pt-1">`;
+
+                ['F', 'G', 'H', 'I', 'J'].forEach(huruf => {
+                    html += `
+                    <div class="flex items-start gap-2">
+                        <label class="flex items-center gap-1.5 bg-indigo-50 px-3 py-2.5 md:py-2 rounded-xl border border-indigo-200 cursor-pointer mt-0.5 shrink-0">
+                            <input type="${jenisInput}" name="kunciObjektif" value="${huruf}" onchange="updateLivePreview()" class="w-4 h-4 text-indigo-600">
+                            <span class="font-black text-xs text-indigo-900">${huruf}</span>
+                        </label>
+                        <textarea id="opsi_${huruf}" rows="1" oninput="updateLivePreview()" class="flex-1 bg-white border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs outline-none focus:border-indigo-500 resize-y" placeholder="Teks pilihan ${huruf} (Opsional)"></textarea>
+                    </div>`;
+                });
+
+                html += `</div></div>`;
                 area.innerHTML = html;
             } 
             else if (tipe === 'B_S') {
@@ -1415,7 +1859,25 @@
                 <div id="containerBarisBS" class="space-y-2"></div>`;
                 tambahBarisTabelBS();
                 tambahBarisTabelBS();
-            } 
+            }
+            else if (tipe === 'ISIAN_TABEL') {
+                area.innerHTML = `
+                <div class="bg-indigo-50/70 border border-indigo-200 p-3.5 rounded-2xl space-y-2.5">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <p class="text-[11px] font-black text-indigo-900 uppercase tracking-wider">Matriks Tabel Isian Siswa</p>
+                            <p class="text-[11px] text-indigo-800 mt-0.5">Bungkus sel yang harus diisi siswa dengan kurung siku, contoh: <code class="bg-white px-1.5 py-0.5 rounded font-bold">[Karnivora]</code> atau <code class="bg-white px-1.5 py-0.5 rounded font-bold">[Vivipar/Melahirkan]</code>.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="ubahJumlahKolomIsianTabel(-1)" class="bg-white border border-indigo-300 text-indigo-800 hover:bg-indigo-100 px-2.5 py-1 rounded-lg text-xs font-bold">- Kolom</button>
+                            <button type="button" onclick="ubahJumlahKolomIsianTabel(1)" class="bg-white border border-indigo-300 text-indigo-800 hover:bg-indigo-100 px-2.5 py-1 rounded-lg text-xs font-bold">+ Kolom</button>
+                            <button type="button" onclick="tambahBarisIsianTabel()" class="bg-indigo-600 text-white hover:bg-indigo-700 px-2.5 py-1 rounded-lg text-xs font-bold">+ Baris</button>
+                        </div>
+                    </div>
+                    <div id="wrapGridIsianTabel"></div>
+                </div>`;
+                buatGridIsianTabel(['Kolom 1', 'Kolom 2', 'Kolom 3']);
+            }
             else if (tipe === 'MENJODOHKAN') {
                 area.innerHTML = `
                 <div class="flex justify-between items-center mb-2">
@@ -1480,8 +1942,9 @@
             let pertanyaan = ambilIsiEditorPertanyaan();
             let terjemahan = document.getElementById('teksTerjemahan').value.trim();
             let urlGambar = document.getElementById('urlGambar').value.trim();
+            let posisiGambar = document.getElementById('posisiGambarUtama').value;
 
-            if (!pertanyaan && !urlGambar) return Swal.fire('Oops', 'Teks pertanyaan tidak boleh kosong.', 'warning');
+            if (!pertanyaan && !urlGambar && tipe !== 'ISIAN_TABEL') return Swal.fire('Oops', 'Teks pertanyaan tidak boleh kosong.', 'warning');
 
             let idSoal = (indexEditAktif >= 0) ? daftarSoalPaket[indexEditAktif].id_soal : ('S' + Date.now().toString().slice(-5));
             let objekSoal = {
@@ -1489,17 +1952,18 @@
                 tipe: tipe,
                 pertanyaan: pertanyaan,
                 url_gambar: urlGambar,
+                posisi_gambar: posisiGambar,
                 opsi_a: "", opsi_b: "", opsi_c: "", opsi_d: "", opsi_e: "",
+                opsi_f: "", opsi_g: "", opsi_h: "", opsi_i: "", opsi_j: "",
                 terjemahan: terjemahan
             };
             let kunciFinal = "";
 
             if (tipe === 'PG' || tipe === 'PG_KOMPLEKS') {
-                objekSoal.opsi_a = sanitasiHtmlAman(document.getElementById('opsi_A').value.trim());
-                objekSoal.opsi_b = sanitasiHtmlAman(document.getElementById('opsi_B').value.trim());
-                objekSoal.opsi_c = sanitasiHtmlAman(document.getElementById('opsi_C').value.trim());
-                objekSoal.opsi_d = sanitasiHtmlAman(document.getElementById('opsi_D').value.trim());
-                objekSoal.opsi_e = sanitasiHtmlAman(document.getElementById('opsi_E').value.trim());
+                DAFTAR_OPSI_HURUF.forEach(h => {
+                    const el = document.getElementById(`opsi_${h}`);
+                    objekSoal[`opsi_${h.toLowerCase()}`] = el ? sanitasiHtmlAman(el.value.trim()) : "";
+                });
 
                 let checked = document.querySelectorAll('input[name="kunciObjektif"]:checked');
                 if (checked.length === 0) return Swal.fire('Oops', 'Pilih minimal satu kunci jawaban benar.', 'warning');
@@ -1536,7 +2000,15 @@
                 if (arrBaris.length === 0) return Swal.fire('Oops', 'Isi minimal satu pernyataan.', 'warning');
                 objekSoal.item_baris = arrBaris;
                 kunciFinal = arrKunci.join(', ');
-            } 
+            }
+            else if (tipe === 'ISIAN_TABEL') {
+                const { headers, rows, kunciMap, totalIsian } = ekstrakDataIsianTabelDariForm();
+                if (rows.length === 0) return Swal.fire('Oops', 'Tabel isian minimal memiliki 1 baris data.', 'warning');
+                if (totalIsian === 0) return Swal.fire('Belum Ada Kotak Isian', 'Bungkus minimal 1 sel jawaban dengan kurung siku, misalnya: [Karnivora]', 'warning');
+                objekSoal.tabel_headers = headers;
+                objekSoal.tabel_rows = rows;
+                kunciFinal = JSON.stringify(kunciMap);
+            }
             else if (tipe === 'MENJODOHKAN') {
                 let items = document.querySelectorAll('.baris-jodoh-item');
                 let kolomA = [];
@@ -1594,12 +2066,16 @@
 
         function resetFormSoal() {
             indexEditAktif = -1;
+            savedRangeEditor = null;
+            blokMediaTerpilih = null;
+            document.getElementById('lblStatusBlokAktif').innerText = `📍 Klik tabel atau gambar di kotak soal untuk atur posisinya:`;
             document.getElementById('judulFormSoal').innerText = "➕ Tambah Butir Soal Baru";
             document.getElementById('btnBatalEdit').classList.add('hidden');
             document.getElementById('btnSimpanButir').innerText = "💾 Simpan Butir Soal ke Daftar Paket";
             document.getElementById('editorPertanyaan').innerHTML = "";
             document.getElementById('teksTerjemahan').value = "";
             document.getElementById('urlGambar').value = "";
+            document.getElementById('posisiGambarUtama').value = "bawah";
             gantiTipeSoal();
         }
 
@@ -1613,6 +2089,9 @@
         function editButirSoal(idx) {
             let s = daftarSoalPaket[idx];
             indexEditAktif = idx;
+            savedRangeEditor = null;
+            blokMediaTerpilih = null;
+            document.getElementById('lblStatusBlokAktif').innerText = `📍 Klik tabel atau gambar di kotak soal untuk atur posisinya:`;
             document.getElementById('judulFormSoal').innerText = `✏️ Edit Soal Nomor ${idx + 1}`;
             document.getElementById('btnBatalEdit').classList.remove('hidden');
             document.getElementById('btnSimpanButir').innerText = "✅ Perbarui Butir Soal";
@@ -1623,17 +2102,28 @@
             document.getElementById('editorPertanyaan').innerHTML = formatKontenSoal(s.pertanyaan);
             document.getElementById('teksTerjemahan').value = s.terjemahan || "";
             document.getElementById('urlGambar').value = s.url_gambar || "";
+            document.getElementById('posisiGambarUtama').value = s.posisi_gambar || "bawah";
 
             let kunci = (kunciPaket[s.id_soal] || "").toString();
             const isEngBS = /^true$/i.test((s.opsi_a || '').trim());
 
             if (s.tipe === 'PG' || s.tipe === 'PG_KOMPLEKS') {
-                document.getElementById('opsi_A').value = s.opsi_a || "";
-                document.getElementById('opsi_B').value = s.opsi_b || "";
-                document.getElementById('opsi_C').value = s.opsi_c || "";
-                document.getElementById('opsi_D').value = s.opsi_d || "";
-                document.getElementById('opsi_E').value = s.opsi_e || "";
                 let arrK = kunci.split(',').map(x => x.trim());
+                let adaOpsiTambahan = false;
+
+                DAFTAR_OPSI_HURUF.forEach(h => {
+                    const val = s[`opsi_${h.toLowerCase()}`] || "";
+                    const el = document.getElementById(`opsi_${h}`);
+                    if (el) el.value = val;
+                    if (['F', 'G', 'H', 'I', 'J'].includes(h) && (val.trim() !== '' || arrK.includes(h))) {
+                        adaOpsiTambahan = true;
+                    }
+                });
+
+                if (adaOpsiTambahan && document.getElementById('boxOpsiTambahan')?.classList.contains('hidden')) {
+                    toggleOpsiTambahanFGHIJ();
+                }
+
                 document.querySelectorAll('input[name="kunciObjektif"]').forEach(inp => {
                     inp.checked = arrK.includes(inp.value);
                 });
@@ -1655,6 +2145,13 @@
                 s.item_baris.forEach(item => {
                     tambahBarisTabelBS(item.teks, mapK[item.kode] || 'B');
                 });
+            } else if (s.tipe === 'ISIAN_TABEL' && s.tabel_headers && s.tabel_rows) {
+                let mapK = {};
+                try { mapK = typeof kunci === 'object' ? kunci : JSON.parse(kunci || '{}'); } catch (e) {}
+                const rowsRekonstruksi = s.tabel_rows.map(r =>
+                    r.map(cell => cell.isian ? `[${mapK[cell.kode] || ''}]` : (cell.teks || ''))
+                );
+                buatGridIsianTabel(s.tabel_headers, rowsRekonstruksi);
             } else if (s.tipe === 'MENJODOHKAN' && s.kolom_a && s.kolom_b) {
                 document.getElementById('containerBarisJodoh').innerHTML = "";
                 let mapK = {};
@@ -1696,6 +2193,7 @@
             let html = '';
             daftarSoalPaket.forEach((s, idx) => {
                 let teksBersih = s.pertanyaan.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim().substring(0, 75);
+                const kunciTampil = formatRingkasanKunciTampilan(s.tipe, (kunciPaket[s.id_soal] || '-').toString());
                 html += `
                 <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl hover:border-indigo-300 transition">
                     <div class="flex justify-between items-center mb-1.5 gap-1">
@@ -1708,8 +2206,8 @@
                             <button onclick="hapusButirSoal(${idx})" class="text-xs font-bold text-red-500 hover:underline">Hapus</button>
                         </div>
                     </div>
-                    <p class="text-xs text-gray-700 font-medium line-clamp-2">${escapeHtml(teksBersih) || '(Soal Gambar)'}</p>
-                    <p class="text-[10px] text-emerald-700 font-bold mt-1.5">Kunci: ${escapeHtml((kunciPaket[s.id_soal] || '-').toString())}</p>
+                    <p class="text-xs text-gray-700 font-medium line-clamp-2">${escapeHtml(teksBersih) || '(Soal Gambar / Tabel)'}</p>
+                    <p class="text-[10px] text-emerald-700 font-bold mt-1.5 truncate">Kunci: ${escapeHtml(kunciTampil)}</p>
                 </div>`;
             });
             cont.innerHTML = html;
@@ -1743,12 +2241,15 @@
             let kode = document.getElementById('inputKodePaket').value.trim().toUpperCase() || "PAKET_SOAL";
             if (daftarSoalPaket.length === 0) return Swal.fire('Kosong', 'Tidak ada soal dalam daftar untuk dibackup.', 'warning');
 
-            let csv = "id_soal,tipe,pertanyaan,url_gambar,opsi_a,opsi_b,opsi_c,opsi_d,opsi_e,terjemahan,data_akm_json,kunci_jawaban\n";
+            let csv = "id_soal,tipe,pertanyaan,url_gambar,opsi_a,opsi_b,opsi_c,opsi_d,opsi_e,opsi_f,opsi_g,opsi_h,opsi_i,opsi_j,terjemahan,data_akm_json,kunci_jawaban\n";
             daftarSoalPaket.forEach(s => {
                 let akmObj = {};
                 if (s.item_baris) akmObj.item_baris = s.item_baris;
                 if (s.kolom_a) akmObj.kolom_a = s.kolom_a;
                 if (s.kolom_b) akmObj.kolom_b = s.kolom_b;
+                if (s.tabel_headers) akmObj.tabel_headers = s.tabel_headers;
+                if (s.tabel_rows) akmObj.tabel_rows = s.tabel_rows;
+                if (s.posisi_gambar) akmObj.posisi_gambar = s.posisi_gambar;
                 let akmStr = Object.keys(akmObj).length > 0 ? JSON.stringify(akmObj) : "";
                 let kunci = kunciPaket[s.id_soal] || "";
 
@@ -1756,6 +2257,7 @@
                 csv += [
                     esc(s.id_soal), esc(s.tipe), esc(s.pertanyaan), esc(s.url_gambar),
                     esc(s.opsi_a), esc(s.opsi_b), esc(s.opsi_c), esc(s.opsi_d), esc(s.opsi_e),
+                    esc(s.opsi_f), esc(s.opsi_g), esc(s.opsi_h), esc(s.opsi_i), esc(s.opsi_j),
                     esc(s.terjemahan), esc(akmStr), esc(kunci)
                 ].join(",") + "\n";
             });
@@ -1792,6 +2294,8 @@
                 const lines = e.target.result.split(/\r?\n/);
                 let importedSoal = [];
                 let importedKunci = {};
+                const headerCols = parseCsvRow(lines[0] || '').map(h => h.trim().toLowerCase());
+                const isFormat10Opsi = headerCols.includes('opsi_f');
 
                 for (let i = 1; i < lines.length; i++) {
                     if (!lines[i].trim()) continue;
@@ -1800,7 +2304,7 @@
 
                     let id_soal = cols[0] || ('S' + Date.now() + i);
                     let tipe = (cols[1] || 'PG').toUpperCase();
-                    let kunciRaw = (cols[11] || '').trim();
+                    let kunciRaw = (isFormat10Opsi ? (cols[16] || '') : (cols[11] || '')).trim();
 
                     if (tipe === 'B_S') {
                         if (/^(true|t)$/i.test(kunciRaw)) kunciRaw = 'A';
@@ -1812,16 +2316,23 @@
                         tipe: tipe,
                         pertanyaan: sanitasiHtmlAman(cols[2] || ''),
                         url_gambar: cols[3] || '',
+                        posisi_gambar: 'bawah',
                         opsi_a: sanitasiHtmlAman(cols[4] || ''),
                         opsi_b: sanitasiHtmlAman(cols[5] || ''),
                         opsi_c: sanitasiHtmlAman(cols[6] || ''),
                         opsi_d: sanitasiHtmlAman(cols[7] || ''),
                         opsi_e: sanitasiHtmlAman(cols[8] || ''),
-                        terjemahan: cols[9] || ''
+                        opsi_f: isFormat10Opsi ? sanitasiHtmlAman(cols[9] || '') : '',
+                        opsi_g: isFormat10Opsi ? sanitasiHtmlAman(cols[10] || '') : '',
+                        opsi_h: isFormat10Opsi ? sanitasiHtmlAman(cols[11] || '') : '',
+                        opsi_i: isFormat10Opsi ? sanitasiHtmlAman(cols[12] || '') : '',
+                        opsi_j: isFormat10Opsi ? sanitasiHtmlAman(cols[13] || '') : '',
+                        terjemahan: isFormat10Opsi ? (cols[14] || '') : (cols[9] || '')
                     };
-                    if (cols[10] && cols[10].trim() !== '') {
+                    const akmCol = isFormat10Opsi ? cols[15] : cols[10];
+                    if (akmCol && akmCol.trim() !== '') {
                         try {
-                            let parsed = JSON.parse(cols[10]);
+                            let parsed = JSON.parse(akmCol);
                             Object.assign(obj, parsed);
                         } catch(err) {}
                     }
