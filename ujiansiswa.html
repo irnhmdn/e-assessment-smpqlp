@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -141,6 +141,7 @@
             </div>
 
             <div id="kontenSoalWrapper" class="font-scale-md text-gray-800 leading-relaxed">
+                <div id="gambarSoalAtas" class="mb-4"></div>
                 <div id="teksSoal" class="mb-4 overflow-x-auto"></div>
                 <div id="gambarSoal" class="mb-5"></div>
 
@@ -208,7 +209,7 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        // Interval Auto-Save ke Firestore: 180.000 ms (3 Menit)
+        const DAFTAR_OPSI_HURUF = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
         const INTERVAL_SYNC_MS = 180000;
 
         let dataSesi = null;
@@ -330,6 +331,7 @@
                 document.getElementById('overlayFullscreen').classList.add('hidden');
                 ov.classList.remove('hidden');
                 document.getElementById('teksSoal').innerHTML = '';
+                document.getElementById('gambarSoalAtas').innerHTML = '';
                 document.getElementById('gambarSoal').innerHTML = '';
                 document.getElementById('areaJawaban').innerHTML = '';
             } else {
@@ -367,7 +369,6 @@
             }
         }
 
-        // Ambil paket soal dari cache lokal terlebih dahulu agar refresh tidak membaca Firestore ulang
         async function ambilPaketSoalHematRead(kodePaket, sesiId) {
             const cacheKeySoal = `cache_paket_soal_${sesiId}_${kodePaket}`;
             try {
@@ -443,7 +444,6 @@
 
                 let statusAwal = 'AKTIF';
 
-                // Pulihkan jawaban & batas waktu dari cache lokal bila ada
                 let cacheLokal = null;
                 try {
                     const rawCache = localStorage.getItem(storageKeyLokal);
@@ -469,7 +469,6 @@
                     jumlahPelanggaran = prev.pelanggaran || 0;
                     batasWaktuMs = prev.batas_waktu_ms || (cacheLokal && cacheLokal.batasWaktuMs) || (Date.now() + durasiMs);
                 } else {
-                    // Cukup 1x set() tanpa tambahan get() & update() ulang
                     batasWaktuMs = Date.now() + durasiMs;
                     await docLogRef.set({
                         nis: dataSesi.nis,
@@ -494,7 +493,6 @@
                 window.addEventListener('offline', () => setStatusSync('offline'));
                 window.addEventListener('online', () => kirimBatchKeFirestore());
 
-                // Sinkronisasi berkala setiap 3 menit (180 detik) jika ada perubahan jawaban
                 intervalSyncServer = setInterval(() => {
                     if (adaPerubahanBelumTerkirim && !ujianSudahSelesai && navigator.onLine) {
                         kirimBatchKeFirestore();
@@ -687,9 +685,13 @@
             if (!teks) return "";
             const arabicRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
-            if (/<(div|p|table|b|i|u|br)\b/i.test(teks)) {
+            if (/<(div|p|table|img|b|i|u|br)\b/i.test(teks)) {
                 const tempDiv = document.createElement('div');
                 tempDiv.innerHTML = sanitasiHtmlAman(teks);
+
+                tempDiv.querySelectorAll('img').forEach(img => {
+                    img.classList.add('max-h-72', 'rounded-2xl', 'border', 'shadow-sm', 'my-2');
+                });
 
                 const blokList = Array.from(tempDiv.querySelectorAll('div, p')).filter(el => !el.closest('table'));
                 if (blokList.length > 0) {
@@ -735,7 +737,7 @@
             return barisList.map(baris => {
                 const trimmed = baris.trim();
                 if (trimmed === "") return `<div class="h-3"></div>`;
-                if (trimmed.startsWith('<table') || trimmed.startsWith('<div')) return baris;
+                if (trimmed.startsWith('<table') || trimmed.startsWith('<div') || trimmed.startsWith('<img')) return baris;
                 if (arabicRegex.test(trimmed)) {
                     if (isDominanArab(trimmed)) {
                         return `<div dir="rtl" class="arab my-1">${baris}</div>`;
@@ -759,6 +761,7 @@
             const safeIdSoal = escapeHtml(idSoal);
             const tipe = (s.tipe || 'PG').toUpperCase();
             const isEngBS = /^true$/i.test((s.opsi_a || '').trim());
+            const posGbr = s.posisi_gambar || 'bawah';
 
             document.getElementById('lblNomorSoal').innerText = `Soal Nomor ${idx + 1} / ${daftarSoal.length}`;
             document.getElementById('lblTipeSoal').innerText = tipe.replace(/_/g, ' ');
@@ -768,14 +771,18 @@
                 'PG_KOMPLEKS': 'Pilihlah lebih dari satu jawaban yang benar (centang semua yang sesuai)!',
                 'B_S': isEngBS ? 'Determine whether the following statement is True or False!' : 'Tentukan apakah pernyataan berikut Benar atau Salah!',
                 'TABEL_B_S': isEngBS ? 'Select True or False for each statement in the table!' : 'Tentukan pilihan Benar atau Salah untuk setiap pernyataan pada tabel!',
+                'ISIAN_TABEL': 'Lengkapilah kotak-kotak kosong di dalam tabel berikut dengan jawaban yang tepat!',
                 'MENJODOHKAN': 'Pasangkan setiap pernyataan di sebelah kiri dengan pasangan yang tepat!',
                 'ESSAY': 'Tuliskan jawaban uraian Anda dengan jelas pada kotak yang tersedia!'
             };
             document.getElementById('lblPetunjukTipe').innerText = mapPetunjuk[tipe] || 'Kerjakan soal berikut dengan teliti!';
 
-            document.getElementById('teksSoal').innerHTML = formatKontenSoal(s.pertanyaan);
-            document.getElementById('gambarSoal').innerHTML = s.url_gambar 
+            const htmlGambarUtama = s.url_gambar
                 ? `<img src="${escapeHtml(s.url_gambar)}" class="max-h-72 rounded-2xl border shadow-sm mx-auto">` : '';
+
+            document.getElementById('gambarSoalAtas').innerHTML = (posGbr === 'atas') ? htmlGambarUtama : '';
+            document.getElementById('teksSoal').innerHTML = formatKontenSoal(s.pertanyaan);
+            document.getElementById('gambarSoal').innerHTML = (posGbr !== 'atas') ? htmlGambarUtama : '';
 
             const boxTerj = document.getElementById('boxTerjemahan');
             const isiTerj = document.getElementById('isiTerjemahan');
@@ -793,7 +800,7 @@
             if (tipe === 'PG' || tipe === 'B_S') {
                 const opsis = tipe === 'B_S' 
                     ? [{k:'A', t: s.opsi_a || 'Benar'}, {k:'B', t: s.opsi_b || 'Salah'}]
-                    : [{k:'A', t:s.opsi_a}, {k:'B', t:s.opsi_b}, {k:'C', t:s.opsi_c}, {k:'D', t:s.opsi_d}, {k:'E', t:s.opsi_e}].filter(o => o.t && o.t.trim() !== '');
+                    : DAFTAR_OPSI_HURUF.map(h => ({ k: h, t: s[`opsi_${h.toLowerCase()}`] })).filter(o => o.t && o.t.trim() !== '');
 
                 let html = '';
                 opsis.forEach(o => {
@@ -809,7 +816,7 @@
                 area.innerHTML = html;
             }
             else if (tipe === 'PG_KOMPLEKS') {
-                const opsis = [{k:'A', t:s.opsi_a}, {k:'B', t:s.opsi_b}, {k:'C', t:s.opsi_c}, {k:'D', t:s.opsi_d}, {k:'E', t:s.opsi_e}].filter(o => o.t && o.t.trim() !== '');
+                const opsis = DAFTAR_OPSI_HURUF.map(h => ({ k: h, t: s[`opsi_${h.toLowerCase()}`] })).filter(o => o.t && o.t.trim() !== '');
                 const arrPilih = jwbSaatIni ? jwbSaatIni.split(',') : [];
                 let html = '';
                 opsis.forEach(o => {
@@ -847,6 +854,37 @@
                         </td>
                     </tr>`;
                 });
+                html += `</tbody></table></div>`;
+                area.innerHTML = html;
+            }
+            else if (tipe === 'ISIAN_TABEL') {
+                const headers = s.tabel_headers || [];
+                const rows = s.tabel_rows || [];
+                const objJwb = (typeof jwbSaatIni === 'object' && jwbSaatIni !== null) ? jwbSaatIni : {};
+
+                let html = `<div class="overflow-x-auto"><table class="w-full min-w-[320px] border-collapse border border-gray-300 rounded-xl overflow-hidden text-sm">
+                    <thead><tr class="bg-blue-50 text-blue-950">`;
+                headers.forEach(h => {
+                    html += `<th class="border border-gray-300 p-3 text-left font-bold">${formatKontenSoal(h)}</th>`;
+                });
+                html += `</tr></thead><tbody>`;
+
+                rows.forEach(row => {
+                    html += `<tr>`;
+                    row.forEach(cell => {
+                        if (cell.isian) {
+                            const safeKode = escapeHtml(cell.kode);
+                            const valIsian = objJwb[cell.kode] || '';
+                            html += `<td class="border border-gray-300 p-2 bg-blue-50/30">
+                                <input type="text" value="${escapeHtml(valIsian)}" oninput="isiIsianTabel('${safeIdSoal}', '${safeKode}', this.value)" class="w-full min-w-[110px] bg-white border-2 border-blue-300 focus:border-blue-600 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-gray-900 outline-none" placeholder="Ketik jawaban...">
+                            </td>`;
+                        } else {
+                            html += `<td class="border border-gray-300 p-3 text-gray-800">${formatKontenSoal(cell.teks)}</td>`;
+                        }
+                    });
+                    html += `</tr>`;
+                });
+
                 html += `</tbody></table></div>`;
                 area.innerHTML = html;
             }
@@ -939,6 +977,17 @@
             if (typeof jawabanSiswa[idSoal] !== 'object' || jawabanSiswa[idSoal] === null) jawabanSiswa[idSoal] = {};
             jawabanSiswa[idSoal][kodeBaris] = nilai;
             tampilkanSoal(indexSoalAktif);
+            tandaiPerubahanJawaban();
+        }
+
+        function isiIsianTabel(idSoal, kodeSel, nilai) {
+            if (typeof jawabanSiswa[idSoal] !== 'object' || jawabanSiswa[idSoal] === null) jawabanSiswa[idSoal] = {};
+            if (nilai.trim() !== '') {
+                jawabanSiswa[idSoal][kodeSel] = nilai;
+            } else {
+                delete jawabanSiswa[idSoal][kodeSel];
+                if (Object.keys(jawabanSiswa[idSoal]).length === 0) delete jawabanSiswa[idSoal];
+            }
             tandaiPerubahanJawaban();
         }
 
